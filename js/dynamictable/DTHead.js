@@ -1,10 +1,16 @@
 import DTHeadRow from "./DTHeadRow";
 import { $$, _, $ } from "../../ACore";
 
+
+/**
+ * @typedef {Object} DTTableData
+ * @property {Array<Object>} [rows=[]] Header row data configurations for `DTHeadRow`.
+ * @property {Object<string, string|number>|string} [style] CSS styles applied to the `thead` element.
+ */
+
 /***
- *
  * @param {DTTable} table
- * @param {} data
+ * @param {DTTableData} [data]
  * @constructor
  */
 function DTHead(table, data) {
@@ -45,7 +51,7 @@ DTHead.prototype.makeCellIdx = function () {
 };
 
 DTHead.prototype.getStructSelection = function () {
-    var stDepth = this.table.wrapper.headerSturctSelectionDepth;
+    var stDepth = this.table.wrapper.headerStructSelectionDepth;
     if (!stDepth || stDepth < 1) stDepth = Infinity;
     stDepth = Math.floor(stDepth);
     if (stDepth < 1) stDepth = Infinity;
@@ -64,7 +70,7 @@ DTHead.prototype.getStructSelection = function () {
                 elt.remove();
             });
             var text = clnElt.innerText;
-            text = text.trim().replace(/\n/, ' ');
+            text = text.trim().replace(/\n/g, ' ');
             rCell.text = text;
             rCell.value = cell.autoId;
             return rCell;

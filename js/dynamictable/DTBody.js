@@ -328,6 +328,14 @@ BaseMode.prototype.updateRowsIfNeed = function () {
 BaseMode.prototype.waitBound = function () {
     if (this.observer) return;
     this.observer = new MutationObserver((mutations) => {
+        if (!this.body.table.wrapper) {
+            if (this.observer) {
+                this.observer.disconnect();
+                this.observer = null;
+            }
+            this.cancelWaitingBound();
+            return;
+        }
         var bound = this.body.table.wrapper.getBoundingClientRect();
         if (bound.width > 0 || bound.height > 0) {
             this.render();
