@@ -1,5 +1,5 @@
 import ACore, { _, $, $$ } from '../ACore';
-import FaceIdInput, { readVectorsFromFile, vectorsToFile } from "./FaceIdInput";
+import FaceIdInput, {  vectorsToFile } from "./FaceIdInput";
 import Fragment from "absol/src/AppPattern/Fragment";
 import BrowserDetector from "absol/src/Detector/BrowserDetector";
 import { mixClass } from "absol/src/HTML5/OOP";
@@ -534,6 +534,7 @@ SQCapture.prototype.takePhoto = function () {
 };
 
 SQCapture.prototype.exportFile = function () {
+    if (!this.$canvas) return Promise.resolve(null);
     return canvasToBlobAsync(this.$canvas, 0.3, 'image/jpeg').then(function (blob) {
         return new File([blob], 'verification_' + randomIdent(5) + '.jpg', { type: 'image/jpeg' });
     });
