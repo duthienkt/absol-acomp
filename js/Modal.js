@@ -104,7 +104,7 @@ KVModalAdapter.prototype.open = function () {
 
     if (opt.actions && opt.actions.length > 0) {
         kvOpt.buttonlist = opt.actions.map((it, i) => {
-            if (it.action === 'close') {
+            if (it.action === 'close' || it.name === 'close' || it.cmd === 'close') {//is close action
                 kvOpt.closebutton = i;
             }
             return {
