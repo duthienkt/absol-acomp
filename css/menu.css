@@ -240,8 +240,8 @@ img.absol-vmenu-button-icon[src] {
 }
 
 .absol-vmenu-line > div {
+    border-bottom: 1px solid rgb(97, 97, 97);
     height: 1px;
-    background-color: rgb(97, 97, 97);
 }
 
 .absol-menu-item-disabled {

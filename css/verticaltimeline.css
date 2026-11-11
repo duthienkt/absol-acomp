@@ -12,6 +12,7 @@
 }
 
 .as-vertical-timeline-item {
+    display: block;
     height: var(--as-vertical-timeline-item-height);
     white-space: nowrap;
 }
@@ -40,11 +41,13 @@
     margin-right: 20px;
     position: relative;
     vertical-align: middle;
+    height: 28px;
 
 }
 
 .as-vertical-timeline-icon-ctn span {
     font-size: 24px;
+    line-height: 28px;
 }
 
 
