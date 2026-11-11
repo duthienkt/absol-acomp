@@ -201,6 +201,7 @@ FaceAuthentication.prototype.ev_face = function (event) {
 };
 
 FaceAuthentication.prototype.successThreshold = 0.7;
+FaceAuthentication.prototype.cloudSuccessThreshold = 0.59;
 
 FaceAuthentication.prototype.auByVectors = function (face) {
     if (!Array.isArray(this.vectors)) return;
@@ -307,7 +308,7 @@ FaceAuthentication.prototype.auByImage = function () {
                 body: params
             }).then(res => res.json()).then(res => {
                 var sync;
-                if (res && res.status === 'ok' && res.result > this.successThreshold) {
+                if (res && res.status === 'ok' && res.result > this.cloudSuccessThreshold) {
                     this.$input.stopCamera();
                     this.$input.stopDetect();
                     sync = [new Promise(resolve => setTimeout(resolve, 500))];
