@@ -102,11 +102,22 @@ function MessageInput() {
 MessageInput.MODE_EDIT = MODE_EDIT;
 MessageInput.MODE_NEW = MODE_NEW;
 
-MessageInput.iconAssetRoot = (function () {
-    if (location.hostname.match(/^.*(\.?absol\.cf|absol\.ddns\.net)$/) || location.hostname === 'localhost')
-        return 'https://absol.cf/exticons/vivid';
-    return '/vivid_exticons';
+export var iconAssetRoot = (function () {
+    if (location.hostname.indexOf('absol') >= 0 || location.hostname === 'localhost')
+        return 'https://absoljs.dev/exticons/vivid';
+    if (location.hostname.indexOf('keeview') >= 0)
+        return 'https://keeview.com/vivid_exticons';
+    return '/vivid_exticons'
 })();
+
+Object.defineProperty(MessageInput, 'iconAssetRoot', {
+    set: function (value) {
+      //do nothing to prevent error
+    },
+   get: function () {
+       return iconAssetRoot;
+   }
+});
 
 MessageInput.tag = 'MessageInput'.toLowerCase();
 
