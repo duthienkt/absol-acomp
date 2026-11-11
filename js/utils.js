@@ -211,7 +211,7 @@ export function buildHighlightedTextElements(text, highlightedText) {
     if (!sourceText) return res;
 
     var normalizedHighlightedText = '';
-    if (highlightedText !== null && highlightedText !== undefined) {
+    if (highlightedText !== null && highlightedText !== undefined && highlightedText !== '') {
         if (typeof highlightedText !== 'string' && typeof highlightedText !== 'number' && typeof highlightedText !== 'boolean') {
             return [_({ text: sourceText })];
         }
