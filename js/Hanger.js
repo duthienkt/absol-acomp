@@ -115,6 +115,7 @@ Hanger.eventHandler.hangerPointerDown = function (event) {
     var preDragEvent = {
         type: 'draginit',
         originEvent: event,
+        originalEvent: event,
         isTouch: isTouch,
         bound: bound,
         startingPoint: startingPoint,
@@ -169,6 +170,7 @@ Hanger.eventHandler.hangerPointerMove = function (event) {
             var dragStartEvent = {
                 type: 'dragstart',
                 originEvent: event,
+                originalEvent: event,
                 isTouch: isTouch,
                 bound: pointerData.bound,
                 startingPoint: pointerData.startingPoint,
@@ -205,6 +207,7 @@ Hanger.eventHandler.hangerPointerMove = function (event) {
         var dragEvent = {
             type: 'drag',
             originEvent: event,
+            originalEvent: event,
             isTouch: isTouch,
             bound: pointerData.bound,
             startingPoint: pointerData.startingPoint,
@@ -246,6 +249,7 @@ Hanger.eventHandler.hangerPointerFinish = function (event) {
         dragEndEvent = {
             type: 'dragend',
             originEvent: event,
+            originalEvent: event,
             isTouch: isTouch,
             bound: pointerData.bound,
             startingPoint: pointerData.startingPoint,
@@ -270,6 +274,7 @@ Hanger.eventHandler.hangerPointerFinish = function (event) {
     this.emit('dragdeinit', {
         type: 'dragdeinit',
         originEvent: event,
+        originalEvent: event,
         isTouch: isTouch,
         bound: pointerData.bound,
         startingPoint: pointerData.startingPoint,
@@ -288,6 +293,7 @@ Hanger.eventHandler.trackingScroll = function (event) {
     var dragEvent = {
         type: 'drag',
         originEvent: event,
+        originalEvent: event,
         isTouch: false,
         bound: pointerData.bound,
         startingPoint: pointerData.startingPoint,
