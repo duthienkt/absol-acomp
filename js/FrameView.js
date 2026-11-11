@@ -81,6 +81,13 @@ FrameView.prototype.getLast = function () {
     if (this.$containers.length > 0) {
         return (this.$containers[this.$containers.length - 1].__elt__);
     }
+    return null;
+};
+
+FrameView.prototype.getFirst = function () {
+    if (this.$containers.length > 0) {
+        return (this.$containers[0].__elt__);
+    }
 
     return null;
 };
