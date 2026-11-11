@@ -354,3 +354,16 @@ SmileRate.render = function () {
         child: Array(5).fill(SmileIcon.tag)
     });
 };
+
+
+export function LockMenuIco(){
+
+}
+
+LockMenuIco.tag = 'LockMenuIco'.toLowerCase();
+
+LockMenuIco.render = function () {
+    return _(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><style>.cls-1{fill:#e23737;}.cls-2{fill:#fff;}.cls-3{fill:none;}</style></defs><g id="Layer_2" data-name="Layer 2"><g id="Layer_1-2" data-name="Layer 1"><path class="cls-1" d="M13.92,9.07a1.68,1.68,0,0,1,1.67,1.68V19.1a1.67,1.67,0,0,1-1.67,1.67h-10A1.67,1.67,0,0,1,2.22,19.1V10.75A1.68,1.68,0,0,1,3.89,9.07h.83V7.4A4.13,4.13,0,0,1,8.9,3.23,4.13,4.13,0,0,1,13.08,7.4V9.07h.84"/><path class="cls-2" d="M8.9,16.6a1.68,1.68,0,1,0-1.67-1.68A1.68,1.68,0,0,0,8.9,16.6"/><path class="cls-2" d="M8.9,4.9A2.45,2.45,0,0,0,6.4,7.4V9.07h5V7.4A2.46,2.46,0,0,0,8.9,4.9"/><rect x="18.27" y="3.23" width="3.51" height="3.51"/><rect x="18.27" y="10.24" width="3.51" height="3.51"/><rect x="18.27" y="17.26" width="3.51" height="3.51"/><rect class="cls-3" width="24" height="24"/></g></g></svg>`);
+};
+
+ACore.install(LockMenuIco);
