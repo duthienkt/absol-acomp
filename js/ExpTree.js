@@ -8,14 +8,15 @@ import AElement from "absol/src/HTML5/AElement";
 import { randomIdent } from "absol/src/String/stringGenerate";
 import prepareSearchForItem, { searchTreeListByText } from "./list/search";
 import { stringHashCode } from "absol/src/String/stringUtils";
-import { nonAccentVietnamese } from "absol/src/String/stringFormat";
 
 var _ = ACore._;
 var $ = ACore.$;
 
 
+var togglerIcoShare;
 ACore.install('toggler-ico', function () {
-    var res = _(
+    if (!togglerIcoShare)
+    togglerIcoShare = _(
         '<svg class="toggler-ico" width="14" height="14" version="1.1" viewBox="0 0 3.7042 3.7042" xmlns="http://www.w3.org/2000/svg" >' +
         '    <rect style="fill: transparent; stroke: none" x="0" y="0" width="3.7042" height="3.7042"></rect>' +
         '    <g transform="translate(0 -293.3)" class="toggle-close">' +
@@ -26,15 +27,19 @@ ACore.install('toggler-ico', function () {
         '    </g>' +
         '</svg>'
     );
-    return res;
+    return  togglerIcoShare.cloneNode(true);
 });
 
+var removeIcoShare;
 ACore.install('remove-ico', function () {
-    return _('<svg class="remove-ico" width="24" height="24" viewBox="0 0 24 24">\
+    if (!removeIcoShare) {
+        removeIcoShare = _('<svg class="remove-ico" width="24" height="24" viewBox="0 0 24 24">\
                 <rect style="fill: transparent; stroke: none" x="0" y="0" width="24" height="24"></rect>\
                 <path class="close" d="M3,16.74L7.76,12L3,7.26L7.26,3L12,7.76L16.74,3L21,7.26L16.24,12L21,16.74L16.74,21L12,16.24L7.26,21L3,16.74" />\
                 <circle class="modified" cx="12" cy="12" r="10" />\
             </svg>');
+    }
+    return  removeIcoShare.cloneNode(true);
 });
 
 /***
@@ -43,14 +48,14 @@ ACore.install('remove-ico', function () {
  */
 export function ExpNode() {
     var thisEN = this;
-    this.$level = $('.absol-exp-node-level', this);
-    this.$removeIcon = $('remove-ico', this)
+    this.$level = $(this.querySelector('.absol-exp-node-level'));
+    this.$removeIcon = $(this.querySelector('.remove-ico'))
         .on('click', function (event) {
             thisEN.emit('pressremove', { target: thisEN, type: 'pressremove' }, this);
         });
     this.on('keydown', this.eventHandler.buttonKeydown);
 
-    this.$toggleIcon = $('toggler-ico', this);
+    this.$toggleIcon = $(this.querySelector('.toggler-ico'));
 
     this.on('click', (event) => {
         var toggleBound = this.$toggleIcon.getBoundingClientRect();
@@ -62,10 +67,10 @@ export function ExpNode() {
         }
     });
 
-    this.$iconCtn = $('div.absol-exp-node-ext-icon', this);
-    this.$extIcon = $('img.absol-exp-node-ext-icon', this);
-    this.$name = $('span.absol-exp-node-name', this);
-    this.$desc = $('span.absol-exp-node-desc', this);
+    this.$iconCtn = $(this.querySelector('div.absol-exp-node-ext-icon'));
+    this.$extIcon = $(this.querySelector('img.absol-exp-node-ext-icon'));
+    this.$name = $(this.querySelector('span.absol-exp-node-name'));
+    this.$desc = $(this.querySelector('span.absol-exp-node-desc'));
     contenteditableTextOnly(this.$name, function (text) {
         return text.replace(/[\\\/\|\?\:\<\>\*\r\n]/, '').trim();
     });
@@ -88,26 +93,33 @@ export function ExpNode() {
 
 ExpNode.tag = 'expnode';
 
+ExpNode.template = null;
 ExpNode.render = function () {
-    return _({
-        tag: 'button',
-        extendEvent: ['pressremove', 'press', 'presstoggle'],
-        class: 'absol-exp-node',
-        child: [
-            '.absol-exp-node-level',
-            'remove-ico',
-            'toggler-ico',
-            'img.absol-exp-node-ext-icon',
-            'div.absol-exp-node-ext-icon',
-            'span.absol-exp-node-name',
-            'span.absol-exp-node-desc'
-        ]
-    });
+    if (!ExpNode.template) {
+        ExpNode.template = _({
+            tag: 'button',
+
+            class: 'absol-exp-node',
+            child: [
+                '.absol-exp-node-level',
+                'remove-ico',
+                'toggler-ico',
+                'img.absol-exp-node-ext-icon',
+                'div.absol-exp-node-ext-icon',
+                'span.absol-exp-node-name',
+                'span.absol-exp-node-desc'
+            ]
+        });
+    }
+    var res = $(ExpNode.template.cloneNode(true));
+    res.defineEvent(['pressremove', 'press', 'presstoggle']);
+    return res;
 };
 
 ExpNode.prototype.updateName = function () {
     var value = this.name || '';
     var highlightedText = this.highlightedText || '';
+    // var now = performance.now();
     this.$name.clearChild();
     this.$name.addChild(buildHighlightedTextElements(value, highlightedText));
 };
@@ -190,6 +202,8 @@ ExpNode.property.highlightedText = {
 
 ExpNode.property.desc = {
     set: function (value) {
+        var prev = this._desc || '';
+        if (prev === value) return;
         this._desc = (value || '') + '';
         this.$desc.clearChild();
         this.$desc.addChild(_({ text: this._desc }));
@@ -206,20 +220,21 @@ ExpNode.property.status = {
             .removeClass('status-close')
             .removeClass('status-modified')
             .removeClass('status-removable');
-        if (!value || value == 'none') {
+
+        if (!value || value === 'none') {
             //todo
 
         }
-        else if (value == 'close') {
+        else if (value === 'close') {
             this.addClass('status-close')
         }
-        else if (value == 'open') {
+        else if (value === 'open') {
             this.addClass('status-open');
         }
-        else if (value == 'removable') {
+        else if (value === 'removable') {
             this.addClass('status-removable');
         }
-        else if (value == 'modified') {
+        else if (value === 'modified') {
             this.addClass('status-modified');
         }
         else {
@@ -228,7 +243,7 @@ ExpNode.property.status = {
         this._status = value;
     },
     get: function () {
-        return this._status;
+        return this._status || '';
     }
 }
 
@@ -413,7 +428,7 @@ ExpNode.eventHandler.buttonKeydown = function (event) {
  */
 export function ExpTree() {
     var thisET = this;
-    this.$node = $('expnode', this)
+    this.$node = $(this.firstChild)
         .on('press', function (event) {
             thisET.emit('press', Object.assign({}, {
                 target: thisET,
@@ -430,7 +445,7 @@ export function ExpTree() {
         })
         .on('presstoggle', this.eventHandler.nodePressToggle);
 
-    this.$itemsContainer = $('.absol-exp-items', thisET);
+    this.$itemsContainer = $(this.lastChild);
     OOP.drillProperty(this, this.$node, ['desc', 'name', 'title', 'extSrc', 'active', 'icon', 'highlightedText']);
     this.__isExpTree__ = true;
     this._level = 0;
