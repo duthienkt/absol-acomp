@@ -16,6 +16,7 @@ var HAS_NVN_WORD_SCORE = 29;
  * @returns {*}
  */
 export default function prepareSearchForItem(item) {
+    if (item['__nvnTextNoneCase__']) return item;
     if (!item.text || !item.text.charAt) item.text = item.text + '';
     var splitter = /([_\s\b\-()\[\]"']|&#8239;|&nbsp;|&#xA0;")+/g;
     var text = item.text.replace(splitter, ' ');
@@ -96,6 +97,8 @@ export default function prepareSearchForItem(item) {
             value: __nvnWords__
         }
     });
+
+
 
     return item;
 }
