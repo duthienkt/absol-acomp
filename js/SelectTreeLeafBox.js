@@ -8,6 +8,7 @@ import { estimateWidth14, keyStringOf } from "./utils";
 import TextMeasure from "./TextMeasure";
 import SearchTextInput, { SearchMultiModeInput } from "./Searcher";
 import { nonAccentVietnamese } from "absol/src/String/stringFormat";
+import { quickAssign } from "absol/src/HTML5/OOP";
 
 function isBranchStatus(status) {
     return status === 'open' || status === 'close';
@@ -43,6 +44,7 @@ function SelectTreeLeafBox() {
     this._savedStatus = {};
     this.estimateSize = { width: 0, height: 0, lv0Width: 0 };
     if (this.cancelWaiting) this.cancelWaiting();
+
 
     /**
      * @name items
@@ -94,7 +96,7 @@ SelectTreeLeafBox.render = function () {
 
 
 SelectTreeLeafBox.prototype._initControl = function () {
-    this.$searchInput =  ($(SearchMultiModeInput.tag, this) || $(SearchTextInput.tag, this))
+    this.$searchInput = ($(SearchMultiModeInput.tag, this) || $(SearchTextInput.tag, this))
         .on('stoptyping', this.eventHandler.searchModify)
         .on('previous', this.eventHandler.highlightPrevious)
         .on('next', this.eventHandler.highlightNext);
@@ -150,19 +152,26 @@ SelectTreeLeafBox.prototype._makeTree = function (item, dict, savedStatus, level
     if (status === 'close' && ((level < this.initOpened) || (this.initOpened === true))) {
         status = 'open';
     }
-
-    var nodeElt = _({
-        tag: ExpTree.tag, class: 'as-select-tree-leaf-item', props: {
-            name: item.text,
-            desc: item.desc,
-            icon: item.icon,
-            status: status,
-            itemData: item
-        },
+    var nodeElt =  _({
+        tag: ExpTree.tag,
+        class: 'as-select-tree-leaf-item',
         on: {
-            'statuschange': this.updatePosition.bind(this)
+            statuschange: function () {
+                if (this.onStatusChange)
+                    this.onStatusChange.apply(this, arguments);
+            }
         }
     });
+    quickAssign(nodeElt, {
+        name: item.text,
+        desc: item.desc,
+        icon: item.icon,
+        status: status,
+        itemData: item,
+        onStatusChange: this.updatePosition.bind(this)
+    });
+
+
     if (item.noSelect) {
         nodeElt.addClass('as-no-select');
     }
@@ -204,7 +213,7 @@ SelectTreeLeafBox.prototype._estimateItemWidth = function (item, level) {
     width += 14.7 + 5;//toggle icon
     if (item.icon) width += 21;//icon
     width += 7 + TextMeasure.measureWidth(item.text, TextMeasure.FONT_ROBOTO, 14) + 5 + 7;//margin-text
-    if (item.desc) width += 6 + TextMeasure.measureWidth(item.desc,TextMeasure.FONT_ROBOTO, 14) * 0.85;
+    if (item.desc) width += 6 + TextMeasure.measureWidth(item.desc, TextMeasure.FONT_ROBOTO, 14) * 0.85;
     return Math.ceil(width);
 };
 
@@ -212,7 +221,7 @@ SelectTreeLeafBox.prototype._estimateRawItemWidth = function (item) {
     var width = 6;//padding
     width += 21;//icon
     width += 7 + TextMeasure.measureWidth(item.text, TextMeasure.FONT_ROBOTO, 14) + 7;//margin-text
-    if (item.desc) width += 6 + TextMeasure.measureWidth(item.desc,TextMeasure.FONT_ROBOTO, 14) * 0.85;
+    if (item.desc) width += 6 + TextMeasure.measureWidth(item.desc, TextMeasure.FONT_ROBOTO, 14) * 0.85;
     return Math.ceil(width);
 };
 
@@ -250,7 +259,7 @@ SelectTreeLeafBox.prototype._calcEstimateSize = function (items) {
     var lv0Width = 0;
 
     function visit(item, level) {
-        var itemWidth ;
+        var itemWidth;
         itemWidth = self._estimateItemWidth(item, level);
         width = Math.max(width, itemWidth);
         if (item.isLeaf) {
@@ -310,7 +319,6 @@ SelectTreeLeafBox.property.items = {
         this._searchCache = {};
         items = items || [];
         this._items = items;
-        prepareSearchForList(items);
         this.$content.clearChild();
         this.$itemByValue = {};
         this.$dislayItemByValue = this.$itemByValue;
@@ -391,6 +399,7 @@ SelectTreeLeafBox.prototype._search = function (query) {
         return holder;
     }
 
+    prepareSearchForList(this._items);
     var treeScores = this._items.map(makeScoreTree);
     var midScore = (maxScore + minScore) / 2;
     var savedStatus = {};
@@ -436,10 +445,10 @@ SelectTreeLeafBox.prototype._highlight = function (text) {
     query = nonAccentVietnamese(query);
     var nd = null;
     var itemData, itemText;
-    for (var  val in this.$itemByValue) {
+    for (var val in this.$itemByValue) {
         nd = this.$itemByValue[val];
         itemData = nd.itemData;
-        itemText = itemData.text +'';
+        itemText = itemData.text + '';
         if (itemData.txtLCNVN) {
             itemText = nd.txtLCNVN;
         }
@@ -452,7 +461,7 @@ SelectTreeLeafBox.prototype._highlight = function (text) {
             nd.highlightedText = query;
             this.hightlightedItems.push(nd);
         }
-        if (nd.status === 'close'){
+        if (nd.status === 'close') {
             nd.status = 'open';
         }
     }
@@ -502,7 +511,6 @@ SelectTreeLeafBox.prototype._recoverStatus = function () {
         }
     }
 };
-
 
 
 /***
