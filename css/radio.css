@@ -1,5 +1,5 @@
 .absol-radio {
-    display: inline;
+    display: inline-block;
     cursor: pointer;
     white-space: nowrap;
 }
@@ -11,9 +11,28 @@
 .absol-radio > span {
     white-space: pre;
     cursor: inherit;
-    vertical-align: middle;
     margin: 0;
     font-size: inherit;
+    line-height: inherit;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.absol-radio[data-size="small"]  {
+    height: var(--small-size);
+    line-height: var(--small-size);
+}
+
+
+.absol-radio[data-size="regular"]  {
+    height: var(--default-size);
+    line-height: var(--default-size);
+}
+
+
+.absol-radio[data-size="large"]  {
+    height: var(--large-size);
+    line-height: var(--large-size);
 }
 
 .absol-radio > span:empty {

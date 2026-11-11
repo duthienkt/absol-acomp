@@ -1,6 +1,8 @@
 import '../css/radioinput.css';
 import ACore from "../ACore";
 import Dom from "absol/src/HTML5/Dom";
+import { mixClass } from "absol/src/HTML5/OOP";
+import { AbstractStyleExtended } from "./Abstraction";
 
 //new tech, not working version
 
@@ -12,6 +14,7 @@ var $ = ACore.$;
  * @constructor
  */
 function RadioInput() {
+    AbstractStyleExtended.call(this);
     this.$input = $('input', this)
         .on('change', this.notifyChange.bind(this));
     this.checked = false;
@@ -19,6 +22,8 @@ function RadioInput() {
     this.on('click', this.eventHandler.click);
     this.onchange = null;
 }
+
+mixClass(RadioInput, AbstractStyleExtended);
 
 RadioInput.tag = "RadioInput".toLowerCase();
 
@@ -91,7 +96,26 @@ RadioInput.property.checked = {
     get: function () {
         return this.$input.checked;
     }
-}
+};
+
+RadioInput.property.readOnly = {
+    set: function (value) {
+        this.$input.readOnly = !!value;
+        this.classList.toggle('as-readonly', !!value);
+    },
+    get: function () {
+        return this.$input.readOnly;
+    }
+};
+
+RadioInput.property.name = {
+    set: function (value) {
+        this.$input.name = value;
+    },
+    get: function () {
+        return this.$input.name;
+    }
+};
 
 RadioInput.attribute = {
     checked: {
@@ -128,13 +152,23 @@ RadioInput.attribute = {
     }
 };
 
+RadioInput.attribute.name = {
+    set: function (value) {
+        this.name = value;
+    }
+}
+
 /***
  *
  * @type {RadioInput}
  */
 RadioInput.eventHandler = {};
 
-RadioInput.eventHandler.click = function () {
+RadioInput.eventHandler.click = function (event) {
+    if (this.readOnly) {
+        event.preventDefault();
+        return;
+    }
     this._updateCheckedClass();
 };
 

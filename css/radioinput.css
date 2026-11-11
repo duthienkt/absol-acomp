@@ -1,41 +1,60 @@
 label.as-radio-input {
-    display: inline-block;
+    display: inline-flex;
     position: relative;
-    width: calc(1em + 2px);
-    height: calc(1em + 2px);
+    width: 16px;
+    height: 16px;
     cursor: pointer;
-    font-size: inherit;
     box-sizing: border-box;
     overflow: hidden;
     vertical-align: middle;
     border-radius: 50%;
     border: 1px solid var(--candy-border-color);
-    text-align: center;
     background-color: white;
-    text-align: center;
+    align-content: center;
+    align-items: center;
+    justify-content: center;
     white-space: nowrap;
+}
+
+label.as-radio-input.as-readonly,
+label.as-radio-input.as-disabled {
+    cursor: default;
 }
 
 label.as-radio-input:hover {
     background-color: var(--candy-hover-background-color);
 }
 
-label.as-radio-input::after{
-    content: "";
-    display: inline-block;
-    vertical-align: middle;
-    height: 100%;
-}
 
 .as-radio-input .as-radio-input-check-mark {
-    display: inline-block;
-    vertical-align: middle;
-    width: 0.5em;
-    height: 0.5em;
+    width: 6px;
+    height: 6px;
     background-color: #606060;
     font-size: inherit;
     border-radius: 50%;
 }
+
+
+label.as-radio-input[data-size="regular"] {
+    width: 18px;
+    height: 18px;
+}
+
+label.as-radio-input[data-size="regular"] .as-radio-input-check-mark {
+    width: 8px;
+    height: 8px;
+}
+
+label.as-radio-input[data-size="large"] {
+    width: 20px;
+    height: 20px;
+}
+
+label.as-radio-input[data-size="large"] .as-radio-input-check-mark {
+    width: 10px;
+    height: 10px;
+}
+
 
 .as-radio-input input.as-radio-input-value {
     font-size: inherit;
@@ -54,4 +73,11 @@ label.as-radio-input.as-disabled,
 label.as-radio-input.as-disabled:hover {
     border-color: #929292;
     background-color: #ebebe4;
+}
+
+.as-select-radio {
+    display: inline-flex;
+    flex-direction: row;
+    gap: var(--distance-4, 2em);
+    vertical-align: middle;
 }

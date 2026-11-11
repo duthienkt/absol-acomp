@@ -2,11 +2,13 @@ import '../css/radiobutton.css';
 import ACore from "../ACore";
 import OOP from "absol/src/HTML5/OOP";
 import Dom from "absol/src/HTML5/Dom";
-import AElement from "absol/src/HTML5/AElement";
+import RadioInput from "./RadioInput";
 
 var _ = ACore._;
 var $ = ACore.$;
 
+ACore.install('radiobutton', RadioButton);
+export default RadioInput;
 
 /***
  * @extends AElement
@@ -34,7 +36,7 @@ RadioButton.radioProto = _(
 
 RadioButton.render = function () {
     return _({
-        tag:'label',
+        tag: 'label',
         class: 'absol-radio-button',
         child: [
             { tag: 'input', attr: { type: 'radio' } },
@@ -130,6 +132,16 @@ RadioButton.property = {
     }
 };
 
+RadioButton.property.readOnly = {
+    set: function (value) {
+        this.$input.readOnly = !!value;
+        this.classList.toggle('as-readonly', !!value);
+    },
+    get: function () {
+        return this.$input.readOnly;
+    }
+};
+
 RadioButton.getAllByName = function (name) {
     return (document.getElementsByTagName('input') || []).filter(function (elt) {
         return elt.getAttribute('type') == 'radio' && elt.getAttribute('name') == name;
@@ -148,7 +160,6 @@ RadioButton.getValueByName = function (name) {
     }
     return res;
 };
-
 
 
 RadioButton.autoReplace = function () {
@@ -202,13 +213,9 @@ RadioButton.autoReplace = function () {
     }
 };
 
-RadioButton.initAfterLoad = function (){
-    Dom.documentReady.then(function (){
+RadioButton.initAfterLoad = function () {
+    Dom.documentReady.then(function () {
         RadioButton.autoReplace();
     })
 };
 
-
-ACore.install('RadioButton'.toLowerCase(), RadioButton);
-
-export default RadioButton;

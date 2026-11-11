@@ -1,12 +1,12 @@
 import '../css/radio.css';
 import ACore from "../ACore";
-import OOP from "absol/src/HTML5/OOP";
+import OOP, { mixClass } from "absol/src/HTML5/OOP";
 import RadioButton from "./RadioButton";
 import Svg from "absol/src/HTML5/Svg";
-import AElement from "absol/src/HTML5/AElement";
 import { ShareSerializer } from "absol/src/Print/printer";
 import Rectangle from "absol/src/Math/Rectangle";
-import { randomIdent } from "absol/src/String/stringGenerate";
+import RadioInput from "./RadioInput";
+import { AbstractStyleExtended } from "./Abstraction";
 
 
 var _ = ACore._;
@@ -19,42 +19,68 @@ var _svg = Svg.ShareInstance._;
  * @constructor
  */
 function Radio() {
-    var thisR = this;
     this.defineEvent('change');
+    this.$radioInput = $('radioinput', this);
     this.$input = $('input', this)
         .on('change', this.notifyChange.bind(this));
     this.$labels = $$('span', this);
 
     OOP.drillProperty(this, this.$input, ['value', 'checked']);
+    AbstractStyleExtended.call(this);
 
     //todo: add to hidden div to prevent lost value
 }
 
-Radio.tag = 'radio';
+mixClass(Radio, AbstractStyleExtended);
 
-Radio.radioProto = _(
-    '<svg class="absol-radio-icon" width="20" height="20" version="1.1" viewBox="0 0 5.2917 5.2917"' +
-    '   xmlns="http://www.w3.org/2000/svg">' +
-    '    <g transform="translate(0 -291.71)">' +
-    '        <circle class="bound" cx="2.6458" cy="294.35" r="2.4626" style="stroke-opacity:.99497;stroke-width:.26458;" />' +
-    '        <circle class="dot" cx="2.6458" cy="294.35"  r= "0.92604" style="fill-rule:evenodd;" />' +
-    '    </g>' +
-    '</svg>'
-)
+Radio.tag = 'radio';
 
 Radio.render = function () {
     return _({
         tag: 'label',
         class: 'absol-radio',
         child: [
-            { tag: 'input', attr: { type: 'radio' } },
             { tag: 'span', class: 'absol-radio-left-label' },
-            Radio.radioProto.cloneNode(true),
+            {
+                tag: RadioInput
+            },
             { tag: 'span', class: 'absol-radio-right-label' }
         ]
     });
 };
 
+
+
+Radio.prototype.extendStyle.variant = 'v0';
+Radio.prototype.extendStyle.checkPosition = 'left';
+
+Radio.prototype.styleHandlers.variant = {
+    set: function (value) {
+        this.$radioInput.extendStyle.variant = value;
+        this.attr('data-variant', this.$radioInput.extendStyle.variant);
+    },
+    get: function () {
+        return this.$radioInput.extendStyle.variant;
+    }
+};
+
+Radio.prototype.styleHandlers.size = {
+    set: function (value) {
+        this.$radioInput.extendStyle.size = value;
+        this.attr('data-size', this.$radioInput.extendStyle.size);
+    },
+    get: function () {
+        return this.$radioInput.extendStyle.size;
+    }
+};
+
+Radio.prototype.styleHandlers.checkPosition = {
+    set: function (value) {
+        value = value === 'right' || value === 'end' ? 'end' : 'start';
+        this.classList.toggle('right', value === 'end');
+        return value;
+    }
+};
 
 
 Radio.prototype.notifyChange = function () {
@@ -110,6 +136,16 @@ Radio.property = {
         }
     }
 };
+
+Radio.property.readOnly = {
+    set: function (value) {
+        this.classList.toggle('readonly', !!value);
+        this.$input.readOnly = !!value;
+    },
+    get: function () {
+        return this.$input.readOnly;
+    }
+}
 
 Radio.getAllByName = function (name) {
     return (Array.apply(null, document.getElementsByTagName('input')) || []).filter(function (elt) {
