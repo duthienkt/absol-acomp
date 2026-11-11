@@ -115,8 +115,9 @@ var headerInput = _({
     class: 'as-size-a4',
     props: {
         data: data.head,
-        maxCol: 3,
-        minCol: 3
+        // maxCol: 3,
+        minCol: 3,
+        maxCol: 15,
     },
     on: {
         change: function () {
@@ -135,7 +136,7 @@ var footerInput = _({
     class: 'as-size-a4',
     props: {
         data: data.footer,
-        maxCol: 5,
+        maxCol: 50,
         minCol: 2
     },
     on: {
@@ -156,7 +157,9 @@ function save() {
 }
 
 function view() {
-    var headerData = absol.interpolateTplStringInObject(headerInput.data, {variables:{kek: "hello_1"}});
+    // return;
+    console.log(headerInput.exportExcelData());
+    var headerData =headerInput.data|| absol.interpolateTplStringInObject(headerInput.data, {variables:{kek: "hello_1"}});
     var footerData = footerInput.data;
 
     previewData.innerHTML = previewCode('headerInput.data = ' + absol.generateJSVariable(headerData) + ';'

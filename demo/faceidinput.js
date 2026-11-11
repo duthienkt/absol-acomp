@@ -114,8 +114,10 @@ absol._({
             if (data)
                 absol.faceid.openFaceIdAuthenticationDialog({
                     vectors: data,
-                    verification: true
-                    // vectors:'https://absol.cf/me/files/faceid_XWnqy.dat'
+                    verification: true,
+                    // 'image': 'https://storage.keeview.com/tpn/hr/face_recognitions/145_verification.jpg',
+                    'image': 'https://absoljs.dev/libs/absol-face-id/test/duthienkt.jpg',
+                    vectors:'https://absol.cf/me/files/faceid_XWnqy.dat'
                 }).then(resp => {
                     console.log(resp)
                     if (resp.success) {

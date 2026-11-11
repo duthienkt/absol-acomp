@@ -2,6 +2,20 @@ function render(o) {
     return absol._(o).addTo(document.body);
 }
 
+
+function delay(n) {
+    return  new Promise(resolve => setTimeout(resolve, n));
+}
+
+
+async function testViewMode(elt){
+    await delay(5000);
+    elt.polylines = genPolyLines();
+    await delay(5000);
+    elt.showPolylineRoute = false;
+    await delay(1000);
+    elt.points = genPoints();
+}
 //
 // var map;
 // var service;
@@ -19,6 +33,64 @@ function render(o) {
 //         infowindow.open(map);
 //     });
 // }
+
+function genPolyLines(){
+    return [
+        {
+            id: "sabc1",
+            path: Array(36).fill(null).map(function (u, i) {
+                return {
+                    lat: 10.8258993 + Math.sin(i * Math.PI / 18) * (0.15 + Math.random() / 5),
+                    lng: 106.7122713 + Math.cos(i * Math.PI / 18) * (0.15 + Math.random() / 5),
+                    info: {
+                        content: 'Nội dung'
+                    }
+                }
+            }),
+            //default: color: 'red'
+        },
+        {
+            id: "sabc2",
+            path: Array(36).fill(null).map(function (u, i) {
+                return {
+                    lat: 10.8258993 + Math.sin(i * Math.PI / 18) * (0.5 + Math.random() / 5),
+                    lng: 106.7122713 + Math.cos(i * Math.PI / 18) * (0.5 + Math.random() / 5),
+                    info: {
+                        content: 'Nội dung'
+                    }
+                }
+            }),
+            // color: 'green'//default: red
+        },
+        {
+            id: "sabc3",
+            path: Array(36).fill(null).map(function (u, i) {
+                return {
+                    lat: 10.8258993 + Math.sin(i * Math.PI / 18) * (0.5 + Math.random() / 5),
+                    lng: 106.7122713 + Math.cos(i * Math.PI / 18) * (0.5 + Math.random() / 5),
+                    info: {
+                        content: 'Nội dung'
+                    }
+                }
+            }),
+            // color: 'green'//default: red
+        }
+    ];
+}
+
+function genPoints(){
+   return  Array(36).fill(0).map(function (u, i) {
+        return {
+            id: 'my_point_' + i,
+            lat: 10.8258993 + Math.sin(i * Math.PI / 18) * (0.15 + Math.random() / 5),
+            lng: 106.7122713 + Math.cos(i * Math.PI / 18) * (0.15 + Math.random() / 5),
+            info: {//can be null
+                content: 'Nội dung điểm ' + i
+            },
+            color: 'red'
+        };
+    })
+}
 
 function main() {
     render('<h2>Location Input</h2>');
@@ -53,12 +125,14 @@ function main() {
         }
     });
 
+    testViewMode(viewer);
+
     render('<h3>disabled = true</h3>');
     render({
         tag: 'locationinput',
         props: {
             value: { latitude: 10.799956, longitude: 106.710672 },//default type //or
-            disabled: true
+            readOnly: true
         }
     });
 
@@ -67,7 +141,7 @@ function main() {
     render({
         tag: 'locationinput',
         props: {
-            value: { latitude: 10.799956, longitude: 106.710672 },//default type //or
+           // value: { latitude: 10.799956, longitude: 106.710672 },//default type //or
             value: { lat: 37.772, lng: -122.214 },
             readOnly: true
         }
@@ -82,47 +156,7 @@ function main() {
             margin: '50px'
         },
         props: {
-            polylines: [
-                {
-                    id: "sabc1",
-                    path: Array(36).fill(null).map(function (u, i) {
-                        return {
-                            lat: 10.8258993 + Math.sin(i * Math.PI / 18) * (0.15 + Math.random() / 5),
-                            lng: 106.7122713 + Math.cos(i * Math.PI / 18) * (0.15 + Math.random() / 5),
-                            info: {
-                                content: 'Nội dung'
-                            }
-                        }
-                    }),
-                    //default: color: 'red'
-                },
-                {
-                    id: "sabc2",
-                    path: Array(36).fill(null).map(function (u, i) {
-                        return {
-                            lat: 10.8258993 + Math.sin(i * Math.PI / 18) * (0.5 + Math.random() / 5),
-                            lng: 106.7122713 + Math.cos(i * Math.PI / 18) * (0.5 + Math.random() / 5),
-                            info: {
-                                content: 'Nội dung'
-                            }
-                        }
-                    }),
-                    // color: 'green'//default: red
-                },
-                {
-                    id: "sabc3",
-                    path: Array(36).fill(null).map(function (u, i) {
-                        return {
-                            lat: 10.8258993 + Math.sin(i * Math.PI / 18) * (0.5 + Math.random() / 5),
-                            lng: 106.7122713 + Math.cos(i * Math.PI / 18) * (0.5 + Math.random() / 5),
-                            info: {
-                                content: 'Nội dung'
-                            }
-                        }
-                    }),
-                    // color: 'green'//default: red
-                }
-            ],
+            polylines: genPolyLines()
         }
     });
 
@@ -180,17 +214,7 @@ function main() {
         },
         props: {
             showPolylineRoute: false,
-            points: Array(36).fill(0).map(function (u, i) {
-                return {
-                    id: 'my_point_' + i,
-                    lat: 10.8258993 + Math.sin(i * Math.PI / 18) * (0.15 + Math.random() / 5),
-                    lng: 106.7122713 + Math.cos(i * Math.PI / 18) * (0.15 + Math.random() / 5),
-                    info: {//can be null
-                        content: 'Nội dung điểm ' + i
-                    },
-                    color: 'red'
-                };
-            })
+            points: genPoints()
         }
     });
 

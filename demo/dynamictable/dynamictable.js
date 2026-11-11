@@ -183,7 +183,9 @@ function makeRowData(i, id) {
                 }
             }
 
-        ]
+        ].concat(Array(150).fill(0).map(function (item, index) {
+            return { child: {tag:'span', child: { text: 'item ' + (index + 1) } }};
+        }))
     };
 
 
@@ -405,8 +407,69 @@ render({
 
 var searchInput = render('searchtextinput')
     .addStyle('margin', '10px');
+var adapter = {
+    // rowsPerPage: 15,//default: 20
+    fixedCol: 2,
+    fixedColRight: 1,
+    data: {
+        head: {
+            rows: [
+                {
+                    cells: [
+                        { id: 'cb' },
+                        { child: absol._({ text: "STT" }), idx: 'cb_1' },
+                        {
+                            child: absol._({ text: "MSSV" }), id: 'cb_2',
+                            sortKey: ['class', 'score'],// hoặc "class;score" hoặc "class score", key không chứa dấu space
+                            sortMenu: {
+                                'class': ["Xếp lớp tăng dần", "Xếp lớp giảm dần"],
+                                'score': ["Xếp điểm tăng dần", "Xếp điểm giảm dần"]
+                            }
+                        },
+                        { child: { text: 'Tên' }, id: 'cb_3' },
+                        {
+                            id: 'cb_4',
+                            child: { text: 'Lớp' },
+                            on: {
+                                someEvent: function (event) {
 
-var stime = Date.now();
+                                }
+                            },
+                            sortKey: 'class'
+                        },
+                        {
+                            id: 'cb_5',
+                            child: { text: 'Giỏi', style: { width: '200px' } }
+                        },
+                        {
+                            id: 'cb_6',
+                            child: { text: 'Điểm TB' },
+                            sortKey: 'score'
+                        },
+                        {
+                            idx: 'cb_7',
+                        }
+                    ].concat(Array(150).fill(0).map(function (item, index) {
+                        return {
+                            child: {
+                                tag:'span',
+                                child: { text: 'Cột ' + (index + 1) }
+                            }
+                        }
+                    }))
+                }
+            ]
+        },
+        body: {
+            rows: Array(200).fill(0).map(function (u, i) {
+                var id = 'row_' + i;
+                return makeRowData(i, id);
+            })
+        }
+    }
+};
+window.acTime = 0;
+var stime = performance.now();
 var table0 = render({
     tag: 'dynamictable',
     // id:'dt_000',
@@ -418,62 +481,12 @@ var table0 = render({
     // class:'as-no-graphic',
     props: {
         filterInputs: [classFilter, goodAtFilter, rankFilter],
-        adapter: {
-            // rowsPerPage: 15,//default: 20
-            fixedCol: 2,
-            fixedColRight: 1,
-            data: {
-                head: {
-                    rows: [
-                        {
-                            cells: [
-                                { id: 'cb' },
-                                { child: absol._({ text: "STT" }), idx: 'cb_1' },
-                                {
-                                    child: absol._({ text: "MSSV" }), id: 'cb_2',
-                                    sortKey: ['class', 'score'],// hoặc "class;score" hoặc "class score", key không chứa dấu space
-                                    sortMenu: {
-                                        'class': ["Xếp lớp tăng dần", "Xếp lớp giảm dần"],
-                                        'score': ["Xếp điểm tăng dần", "Xếp điểm giảm dần"]
-                                    }
-                                },
-                                { child: { text: 'Tên' }, id: 'cb_3' },
-                                {
-                                    id: 'cb_4',
-                                    child: { text: 'Lớp' },
-                                    on: {
-                                        someEvent: function (event) {
-
-                                        }
-                                    },
-                                    sortKey: 'class'
-                                },
-                                {
-                                    id: 'cb_5',
-                                    child: { text: 'Giỏi', style: { width: '200px' } }
-                                },
-                                {
-                                    id: 'cb_6',
-                                    child: { text: 'Điểm TB' },
-                                    sortKey: 'score'
-                                },
-                                {
-                                    idx: 'cb_7',
-                                }
-                            ]
-                        }
-                    ]
-                },
-                body: {
-                    rows: Array(200).fill(0).map(function (u, i) {
-                        var id = 'row_' + i;
-                        return makeRowData(i, id);
-                    })
-                }
-            }
-        }
+        adapter: adapter
     }
 });
+table0.attachSearchInput(searchInput)
+console.log('render time', performance.now() - stime);
+console.log('actions time', window.acTime);
 var rowCount = 300;
 
 // var rowLoadingTK = table0.waitingCtl.begin();//to show loading in search input
@@ -493,8 +506,7 @@ function addRows() {
 }
 
 // setTimeout(addRows, 800);
-table0.attachSearchInput(searchInput)
-console.log('render time', Date.now() - stime);
+
 
 
 return;

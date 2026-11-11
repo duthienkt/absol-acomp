@@ -1,113 +1,35 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="vi">
 <head>
-    <title>Auto Complete Input</title>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="https://absol.cf/hightlight/styles/default.css">
-    <!-- <link rel="stylesheet" href="https://absol.cf/materialdesignicons/materialdesignicons.min.css"> -->
-    <script src="../dist/absol-acomp.js?<?php  echo stat('../dist/absol-acomp.js')['mtime'];?>"></script>
-
-    <script src="https://absol.cf/hightlight/highlight.pack.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio và RadioButton</title>
+    <script src="../dist/absol-acomp.js"></script>
     <style>
-        label{
-            vertical-align: middle;
-            padding-right: 0.2em;
+        body { font: 14px Arial, sans-serif; margin: 24px; color: #222; }
+        #test_print { margin-top: 24px; }
+        .radio-demo-option > .absol-radio { display: inline-block; }
+        section { margin-bottom: 32px; }
+        h2 { font-size: 20px; }
+        h3 { margin-top: 0; font-size: 16px; }
+        .radio-demo-example {
+            display: inline-block;
+            vertical-align: top;
+            min-width: 220px;
+            margin: 0 16px 16px 0;
+            padding: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
         }
+        .radio-demo-option { margin-bottom: 8px; }
+        .radio-demo-option > label[for] { margin-left: 8px; vertical-align: middle; }
+        .radio-demo-option > span { margin-left: 8px; vertical-align: middle; }
+        .radio-demo-example p { margin-bottom: 0; color: #555; }
     </style>
 </head>
-
 <body>
-    <div class="radio-row"></div>
-    <script class="viewable">
-        var mRadioRow = absol.$('.radio-row');
-        absol._('radiobutton[checked="true"][name="b"]').addTo(mRadioRow);
-        absol._('radiobutton[checked="false"][name="b"]').addTo(mRadioRow);
-        absol._('radiobutton[name="b"][checked="true"]').addTo(mRadioRow);
-
-        absol._({
-            tag:'radio',
-            props:{
-                text:'abc'
-            }
-        }).addTo(mRadioRow)
-        absol._({
-            tag:'radio',
-            class:'right',
-            style:{
-              color:'red'
-            },
-            props:{
-                text:'abc'
-            }
-        }).addTo(mRadioRow)
-    </script>
-    <script class="viewable">
-        absol.require('radiobutton').initAfterLoad();
-
-    </script>
-
-    <div>
-        <label for="r0">Chọn 1</label><radiobutton  name="b" class="absol-radio" id="r0"></radiobutton>
-        <label for="r1">Chọn 2</label><radiobutton  name="b" class="absol-radio" id="r1"></radiobutton>
-        <label for="r2">Chọn 3</label><radiobutton  name="b" class="absol-radio" checked id="r2"></radiobutton>
-    </div>
-
-    <script src="https://absol.cf/absol/demo/autohightlighting.js"></script>
-    <div id="test_print"></div>
-    <script>
-        var tdiv= absol.$('#test_print');
-        absol._({
-            tag:'flexiconbutton',
-            props:{
-                text:'print'
-            },
-            on: {
-                click: function () {
-                    var n = Date.now();
-                    absol.printer.downloadAsPDF(tdiv, 'abc.pdf').then(()=> console.log(Date.now() - n))
-                }
-            }
-        }).addTo(tdiv);
-        for (var i = 0; i < 0; ++i) {
-            absol._({
-                tag:'radio',
-                props:{
-                    text:' radio_'+i,
-                    checked: i ===1,
-                    name: 'test'
-                }
-            }).addTo(tdiv);
-
-            absol._('br').addTo(tdiv);
-        }
-
-        for (var i = 0; i < 0; ++i) {
-            absol._({
-                tag:'checkbox',
-                props:{
-                    text:' radio_'+i,
-                    checked: i %2,
-                    name: 'test'
-                }
-            }).addTo(tdiv);
-
-            absol._('br').addTo(tdiv);
-        }
-
-        for (var i = 0; i < 1000; ++i) {
-            absol._({
-                tag:'radiobutton',
-                props:{
-                    checked: i ===2,
-                    name: 'test1'
-                }
-            }).addTo(tdiv);
-
-            absol._('br').addTo(tdiv);
-        }
-
-    </script>
+<script>
+    absol.remoteNodeRequireAsync(location.href.replace('.html', '.js'));
+</script>
 </body>
-
 </html>

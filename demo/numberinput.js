@@ -1,6 +1,39 @@
 var _ = absol._;
 var __ = o => _(o).addTo(document.body);
 
+var numberInput1 = absol._({
+    tag: 'numberinput',
+    style:{
+      width:'200px',
+      size:'regular'
+    },
+    props:{
+        floatFixed: 2
+    },
+    on:{
+        change: function (event) {
+            console.log('change',this.value);
+        }
+    }
+}).addTo(document.body);
+
+var testBtn = absol._({
+   tag:'flexiconbutton',
+    props:{
+       text:'get'
+    },
+    on:{
+       mousedown: function () {
+           console.log('mousedown',numberInput1.value);
+       }
+    }
+}).addTo(document.body);
+
+setInterval(function () {
+    testBtn.text ='get '+ numberInput1.value;
+}, 100)
+
+
 __(`<h1>Number Input</h1>`);
 __(`<h3>FloatFixed < 0</h3>`);
 var mNumberInput1 = absol._({

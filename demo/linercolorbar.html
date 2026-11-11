@@ -25,109 +25,127 @@
 </head>
 
 <body>
-    <script class="viewable">
-        {
-            absol._({
-                tag: 'linearcolorbar',
-                style: {
-                    fontSize: 12 + 'px',
-                    fontFamily: '"Helvetica Neue\", Arial',
-                    margin: '12px',
-                    width: '80vw'
-                },
-                props: {
-                    value: 0.7,
-                    extendValue: 0.3,
-                    minValueText: '0%',
-                    maxValueText: '100%',
-                    valueText: '70%',
-                    colorMapping: 'performance'
-                }
-            }).addTo(document.body);
+<script class="viewable">
+    {
+        absol._({
+            tag: 'linearcolorbar',
+            style: {
+                fontSize: 12 + 'px',
+                fontFamily: '"Helvetica Neue\", Arial',
+                margin: '12px',
+                width: '80vw'
+            },
+            props: {
+                value: 0.7,
+                extendValue: 0.3,
+                minValueText: '0%',
+                maxValueText: '100%',
+                valueText: '70%',
+                colorMapping: 'performance'
+            }
+        }).addTo(document.body);
 
-            absol._({
-                tag: 'linearcolorbar',
-                style: {
-                    fontSize: 12 + 'px',
-                    fontFamily: '"Helvetica Neue\", Arial',
-                    margin: '12px',
-                    width: '50vw'
-                },
-                props: {
-                    value: 1.2,
-                    extendValue: 0.3,
-                    minValueText: '0%',
-                    maxValueText: '100%',
-                    valueText: '150%',
-                    colorMapping: 'performance'
-                }
-            }).addTo(document.body);
+        absol._({
+            tag: 'linearcolorbar',
+            style: {
+                fontSize: 12 + 'px',
+                fontFamily: '"Helvetica Neue\", Arial',
+                margin: '12px',
+                width: '50vw'
+            },
+            props: {
+                value: 1.2,
+                extendValue: 0.3,
+                minValueText: '0%',
+                maxValueText: '100%',
+                valueText: '150%',
+                colorMapping: 'performance'
+            }
+        }).addTo(document.body);
 
-            absol._({
-                tag: 'linearcolorbar',
-                style: {
-                    fontSize: 12 + 'px',
-                    fontFamily: '"Helvetica Neue\", Arial',
-                    margin: '12px',
-                    width: '30vw'
-                },
-                props: {
-                    value: 1.3,
-                    extendValue: 0.3,
-                    minValueText: 'An toàn',
-                    maxValueText: 'Nguy hiểm',
-                    valueText: 'Rất nguy hiểm',
-                    colorMapping: 'performance-invert'
-                }
-            }).addTo(document.body);
+        absol._({
+            tag: 'linearcolorbar',
+            style: {
+                fontSize: 12 + 'px',
+                fontFamily: '"Helvetica Neue\", Arial',
+                margin: '12px',
+                width: '30vw'
+            },
+            props: {
+                value: 1.3,
+                extendValue: 0.3,
+                minValueText: 'An toàn',
+                maxValueText: 'Nguy hiểm',
+                valueText: 'Rất nguy hiểm',
+                colorMapping: 'performance-invert'
+            }
+        }).addTo(document.body);
 
-            absol._({
-                tag: 'linearcolorbar',
-                style: {
-                    fontSize: 24 + 'px',
-                    fontFamily: '"Helvetica Neue\", Arial',
-                    margin: '12px',
-                    width: '80vw'
-                },
-                props: {
-                    value: 1.2,
-                    extendValue: 0.3,
-                    minValueText: '0%',
-                    maxValueText: '100%',
-                    valueText: '150%',
-                    colorMapping: 'rainbow'
-                }
-            }).addTo(document.body);
+        absol._({
+            tag: 'linearcolorbar',
+            style: {
+                fontSize: 24 + 'px',
+                fontFamily: '"Helvetica Neue\", Arial',
+                margin: '12px',
+                width: '80vw'
+            },
+            props: {
+                value: 1.2,
+                extendValue: 0.3,
+                minValueText: '0%',
+                maxValueText: '100%',
+                valueText: '150%',
+                colorMapping: 'rainbow'
+            }
+        }).addTo(document.body);
 
-            absol._({
-                tag: 'linearcolorbar',
-                style: {
-                    fontSize: 8 + 'px',
-                    fontFamily: '"Helvetica Neue\", Arial',
-                    margin: '12px',
-                    width: '30vw'
-                },
-                props: {
-                    value: 0.52,
-                    extendValue: 0.3,
-                    minValueText: '0%',
-                    maxValueText: '100%',
-                    valueText: '52%',
-                    colorMapping: 'rainbow-invert'
-                }
-            }).addTo(document.body);
+        absol._({
+            tag: 'linearcolorbar',
+            style: {
+                fontSize: 8 + 'px',
+                fontFamily: '"Helvetica Neue\", Arial',
+                margin: '12px',
+                width: '30vw'
+            },
+            props: {
+                value: 0.52,
+                extendValue: 0.3,
+                minValueText: '0%',
+                maxValueText: '100%',
+                valueText: '52%',
+                colorMapping: 'rainbow-invert'
+            }
+        }).addTo(document.body);
 
-              absol._({
-                tag: 'stackedhorizontalbar',
-                props: {
-                    values: [3,5,8, 6],
-                    colors:['red', 'green', 'blue', 'yellow'],
-                    pxPerUnit: 20
-                }
-            }).addTo(document.body);
-        }
-    </script>
-    <script src="https://absol.cf/absol/demo/autohightlighting.js"></script>
+        absol._({
+            tag: 'stackedhorizontalbar',
+            props: {
+                values: [3, 5, 8, 6],
+                colors: ['red', 'green', 'blue', 'yellow'],
+                pxPerUnit: 20
+            }
+        }).addTo(document.body);
+
+        absol._({
+            tag: 'simplecolorbar',
+            props: {
+                value: 0.52,
+                color: 'red'
+            }
+        }).addTo(document.body);
+
+        absol._({
+            tag: 'LinearColorTinyBar'.toLowerCase(),
+            props: {
+                value: 0.1,
+                color: 'red'
+            }
+        }).addTo(document.body);
+    }
+
+
+</script>
+<script src="https://absol.cf/absol/demo/autohightlighting.js"></script>
 
 </body>
 

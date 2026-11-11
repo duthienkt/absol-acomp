@@ -2,11 +2,38 @@ function render(o) {
     return absol._(o).addTo(document.body);
 }
 
+function delay(ms){
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+var __ = render;
+var cnctitem = require('./sample_data/sample_22_10.js');
+console.log(cnctitem);
+
+var mn = __({
+    tag:'multichecktreemenu',
+    props:{
+        items:cnctitem,
+        leafOnly: true
+    },
+    on:{
+        change: function () {
+            console.log('change', this.values);
+        }
+    }
+});
+
+return;
+
+
+
 var items = require('https://absol.cf/libs/absol-acomp/demo/sample_data/multichecktreemenuitems1.js');
+
 var dict = {};
+
 function visit(it) {
-    if (it.isLeaf && it.value <=0) console.log(it)
-    if (dict[it.value]){
+    if (it.isLeaf && it.value <= 0) console.log(it)
+    if (dict[it.value]) {
         console.log('duplicate value: ' + it.value, it);
     }
     else {
@@ -19,6 +46,92 @@ items.forEach(visit);
 
 console.log(dict)
 
+async function testIsSelectableWidthNoSelect() {
+    __('<h2>Test isSelectable with noSelect</h2>');
+
+    var div = __({ tag: 'div', style: { display: 'block', height: '300px' } });
+    var _ = o=> absol._(o).addTo(div);
+
+    function step(){
+        var testItems = absol.copyJSVariable(items);
+        div.clearChild();
+        var noSelectValues = [];
+
+        function visit(it) {
+            if (it.isLeaf) {
+                if (Math.random() < 0.05) {
+                    it.noSelect = true;
+                    noSelectValues.push(it.value);
+                }
+            }
+            else if (it.items) {
+                it.items.forEach(visit);
+            }
+        }
+
+
+        testItems.forEach(visit);
+
+        var menu = _({
+            tag: 'multichecktreemenu',
+            style: {
+                size: 'regular'
+            },
+            props: {
+                items: testItems,
+                enableSearch: true,
+                values: noSelectValues.slice(),
+                leafOnly: true
+            }
+        });
+        _('br');
+        _({
+            tag: 'span',
+            child: { text: 'NoSelect:[ ' + noSelectValues.join(', ') + ' ]' }
+        });
+        _('br');
+        _({
+            tag: 'span',
+            child: { text: 'ListValue: [ ' + menu.$checkTreeBox.values.join(', ') + ' ]' }
+        });
+        _('br');
+        _({
+            tag: 'span',
+            child: { text: 'Values: [ ' + menu.values.join(', ') + ' ]' }
+        });
+        var passed = absol.array.arrayCompare(menu.values, noSelectValues);
+        _('br');
+        _('<span>Test: </span>');
+        _({
+            tag: 'strong',
+            style: {
+                color: passed ? 'green' : 'red'
+            },
+            child: { text:  (passed ? 'PASSED' : 'FAILED') }
+        });
+        var data = {
+            items: testItems,
+            values: noSelectValues
+        };
+        if (!passed) {
+            localStorage.setItem('FAIL_test', JSON.stringify(data));
+        }
+        return passed;
+    }
+
+    for (var i =0; i < 1000; i++) {
+        if (!step()) break;
+        await delay(50);
+    }
+
+
+
+}
+
+testIsSelectableWidthNoSelect();
+
+/*********** check invalid value in a bug, but not detected the reason  ******************/
+__("<h2>Check bug</h2>");
 var mn = render({
     tag: 'multichecktreemenu',
     props: {
@@ -29,10 +142,10 @@ var mn = render({
             -100097, -100098, -39, -100099, -100037, -100034, -100000],
         items: items, enableSearch: true
     },
-    on:{
+    on: {
         change: function () {
             var values = mn.values;
-            if (values.some(x=> x < 0)) {
+            if (values.some(x => x < 0)) {
                 console.log('has negative value');
             }
             console.log(values);
@@ -41,13 +154,13 @@ var mn = render({
 });
 
 
-return;
+// return;
 
 render('<h2>Basic (auto: desktop/mobile)</h2>');
 
 var menuE = render({
     tag: 'multichecktreemenu',
-    style: { width: '350px', height: '300px' },
+    style: { width: '350px', size: 'regular' },
     props: {
         values: [],
         enableSearch: true

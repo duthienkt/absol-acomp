@@ -21,7 +21,7 @@ var grid = __({
     _({
         child: {
             tag: 'checkboxinput',
-            style: { variant: variant },
+            style: { variant: variant},
             props: {
                 checked: true
             }
@@ -88,7 +88,7 @@ grid = __({
     _({
         child: {
             tag: 'checkbox',
-            style: { variant: variant, checkPosition: 'right' },
+            style: { variant: variant, checkPosition: 'right', size:'regular' },
             props: {
                 text: 'Option',
                 checked: true

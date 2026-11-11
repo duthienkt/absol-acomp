@@ -1,90 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>RadioInput(new)</title>
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0, user-scalable=1.0, minimum-scale=1.0, maximum-scale=1.0">
-    <link rel="stylesheet" href="https://absol.cf/hightlight/styles/default.css">
-    <!-- <link rel="stylesheet" href="https://absol.cf/materialdesignicons/materialdesignicons.min.css"> -->
-    <script src="../dist/absol-acomp.js?<?php  echo stat('../dist/absol-acomp.js')['mtime'];?>"></script>
-
-    <script src="https://absol.cf/hightlight/highlight.pack.js"></script>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RadioInput và SelectRadio</title>
+    <script src="../dist/absol-acomp.js"></script>
+    <style>
+        body { font: 14px Arial, sans-serif; margin: 24px; color: #222; }
+        section { margin-bottom: 32px; }
+        h2 { font-size: 20px; }
+        h3 { margin-top: 0; font-size: 16px; }
+        .radio-demo-example {
+            display: inline-block;
+            vertical-align: top;
+            min-width: 220px;
+            margin: 0 16px 16px 0;
+            padding: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .radio-demo-option { margin-bottom: 8px; }
+        .radio-demo-option > span { margin-left: 8px; vertical-align: middle; }
+        .radio-demo-example p { margin-bottom: 0; color: #555; }
+    </style>
 </head>
 <body>
-<h3>Inline</h3>
-<style>
-    /*p .as-radio-input {*/
-    /*    margin-right: 0.2em;*/
-    /*}*/
-</style>
-<span style="font-size: 10px; font-family: Arial, Helvetica, sans-serif">
-    <radioinput checked></radioinput>  Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore
-    et dolore magna aliqua.
-    <radioinput checked="true" class="class1 class2" disabled></radioinput>
-    Ut enim ad minim veniam, quis nostrud exercitation
-    ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
-    in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
-    <radioinput></radioinput>
-    Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia
-    deserunt mollit anim id est laborum
-    <radioinput id="abc" onchange="console.trace()"></radioinput>
-</span>
-<span style="font-size: 25px">
-    <radioinput checked disabled></radioinput>
-    Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore
-    et dolore magna aliqua.
-    <radioinput checked="true" class="class1 class2"></radioinput>
-    Ut enim ad minim veniam, quis nostrud exercitation
-    ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
-    in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
-    <radioinput></radioinput>
-    Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia
-    deserunt mollit anim id est laborum
-    <radioinput id="abc"></radioinput>
-</span>
-</div>
-<span style="font-size: 25px; display: inline-block; vertical-align: middle">  Ut enim ad minim veniam, quis nostrud exercitation
-    ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
-    in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.<div
-            style="background-color: red;width: 1em; height: 1em;font-size: inherit; display: inline-block; vertical-align: middle"></div><radioinput
-            id="abcd"></radioinput></span>
-<script class="viewable">
-    //áp dụng cho nhanh cho html
-    absol.require('radioinput').autoReplace();
-    var startTime = new Date().getTime();
-    var radioList = Array(6000).fill('').map((u, i) => {
-        return absol._({
-            tag: 'radio',
-            style: {
-                marginLeft: '2em'
-            },
-            props: {
-                text: "radio " + i,
-                name: 'g0'
-            },
-            on: {
-                change: function (event) {
-                    console.log(this, this.checked);
-                }
-            }
-        });
-    });
-    var createTime = new Date().getTime();
-
-    var ctn = absol._({
-        style: {
-            border: '1px solid red',
-            fontSize: '54px',
-        },
-        child: radioList
-    }).addTo(document.body);
-    var addTime = new Date().getTime();
-    console.log('create', createTime - startTime)
-    console.log('add', addTime - createTime)
-
+<script>
+    absol.remoteNodeRequireAsync(location.href.replace('.html', '.js'));
 </script>
-<script src="https://absol.cf/absol/demo/autohightlighting.js?"></script>
 </body>
 </html>

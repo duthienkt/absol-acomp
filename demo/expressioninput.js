@@ -1,3 +1,6 @@
+var __ = (o)=> absol._(o).addTo(document.body);
+var _ = (o)=> absol._(o).addTo(document.body);
+
 var mathProps = ['abs', 'acos', 'acosh', 'asin', 'asinh', 'atan', 'atan2', 'atanh', 'cbrt', 'ceil', 'clz32', 'cos', 'cosh', 'exp', 'expm1', 'floor', 'fround', 'hypot', 'imul', 'log', 'log10', 'log1p', 'log2', 'max', 'min', 'pow', 'random', 'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh', 'trunc', 'E', 'LN2', 'LN10', 'LOG2E', 'LOG10E', 'PI', 'SQRT1_2', 'SQRT2'];
 mathFunctonList = mathProps.filter(x=> x.toLowerCase() === x).map(x => 'Math->' + x);
 var stringProps = ['split', 'toLowerCase', 'toUpperCase', 'trim', 'trimLeft', 'trimRight', 'charAt', 'charCodeAt', 'codePointAt', 'concat', 'endsWith', 'includes', 'indexOf', 'lastIndexOf', 'localeCompare', 'match', 'normalize', 'padEnd', 'padStart', 'repeat', 'replace', 'search', 'slice', 'startsWith', 'substring', 'toLocaleLowerCase', 'toLocaleUpperCase', 'toString', 'valueOf'];
@@ -76,22 +79,37 @@ var input = absol._({
     class:'as-debug',
     on: {
         blur: function () {
-            console.log('blur');
+            console.trace('blur');
         },
         focus: function () {
-            console.log('focus');
+            console.trace('focus');
         },
         stopchange: function () {
-            input2.value = this.value;
+            console.log(input.value, input.ast);
+            var gen = new absol.ei.EIExpTreeGenerator();
+            var c = gen.fromCode(this.value);
+            console.log(c);
+            expTreeCtn.clearChild();
+            var exp = _(c);
+            exp.updateHeight();
+            expTreeCtn.addChild(exp);
+            // input2.value = this.value;
         }
     },
     props: {
-        value: undefined
-        // value: ' a+b+ c + f <= 1 + 2 + 3 + 4 \n+ Math->max(0, 12)+ String->split("this is text", \' \')',
+        value : `round (if ( or (ma_bo_phan = "Vanphong-ThS"; ma_bo_phan = "XNCNTHS"); tong_gia_tri -  so_tien_luong_vp ; if (ma_bo_phan = 'Thungan-ThS'; tong_gia_tri_thu_ngan  - so_tien_luong_thu_ngan; if ( ma_bo_phan = 'VHXL-ThS'; tong_gia_tri_vh  - luong_thoi_gian - luong_le_tet_phep_cd - so_tien_luong_vh; 0)));-2 * max(1,2))`
+        // value: 'if(true, 1, 1.23)'
+        // value: ' a+b+ c + f <= 1 + 2 + 3 + 4 \n+ Math->max(0, 12)+ split("this is text", \' \')',
+       // value:`ifs(false && true || false, 1 /2 ,assessable_income > 100000000; assessable_income * 35% - 14500000; assessable_income > 60000000; assessable_income * 30% - 9500000; assessable_income > 30000000; assessable_income * 20% - 3500000; assessable_income > 10000000; assessable_income * 10% - 500000 + not(true); assessable_income * 5%)`
         // icon: 'span.mdi.mdi-equal',
         // autocomplete: autocomplete
     }
 }).addTo(document.body);
+
+var expTreeCtn = __('div.ei-tree-explore');
+input.emit('stopchange');
+
+return;
 var input2 = absol._({
     tag: 'expressioninput',
     props: {

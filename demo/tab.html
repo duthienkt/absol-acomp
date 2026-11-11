@@ -181,7 +181,12 @@
                     text: 'TERMINAL',
                     value: 'terminal'
                 }
-            ],
+            ].concat(Array(20).fill(0).map(function (u, i) {
+                return {
+                    text: 'Tab ' + i,
+                    value: 'tab-' + i
+                }
+            })),
             value: 'terminal'
         },
         on: {

@@ -1,155 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0,minimum-scale=1.0, user-scale=no">
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SelectTreeLeafMenu</title>
-    <script src="../dist/absol-acomp.js?<?php  echo stat('../dist/absol-acomp.js')['mtime'];?>"></script>
+    <script src="../dist/absol-acomp.js"></script>
+    <style>
+        body { margin: 0; background: #f5f7fa; color: #253047; font: 14px Arial, sans-serif; }
+        .demo-page { max-width: 1120px; margin: auto; padding: 32px 24px; }
+        h1 { margin: 0 0 12px; font-size: 28px; }
+        h2 { margin: 0 0 16px; font-size: 20px; }
+        h3 { margin: 0 0 10px; font-size: 16px; }
+        .demo-intro { margin: 0 0 32px; line-height: 1.6; color: #58647a; }
+        section { margin-bottom: 32px; }
+        .demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); grid-gap: 16px; }
+        .demo-card { min-width: 0; padding: 20px; background: white; border: 1px solid #dfe5ee; border-radius: 8px; }
+        .demo-description { min-height: 40px; margin: 0 0 16px; line-height: 1.5; color: #58647a; }
+        .demo-control { min-height: 48px; display: flex; align-items: center; }
+        .demo-control > .as-select-tree-leaf-menu { width: 100%; box-sizing: border-box; }
+        .demo-value { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid #edf0f5; color: #58647a; overflow-wrap: break-word; }
+        .demo-code { display: block; margin-bottom: 16px; font: 12px monospace; color: #455875; }
+    </style>
 </head>
 <body>
-<style>
-    body {
-        min-width: 80vh;
-    }
-</style>
 <script>
-    var listDataAsync = fetch('./demo_tree_list_with_icon.js').then(function (res) {
-        return res.text();
-    }).then(function (text) {
-        var module = { exports: {} };
-        var factor = new Function('module', 'exports', text + '\nreturn module.exports;');
-        return factor(module, module.exports);
-    });
-
-    var item3 = [
-    {
-        value: 0,
-        text: "Ngầm định",
-        items: [
-            {
-                value: 30189,
-                text: "Tài chính",
-                items: []
-            }
-        ]
-    },
-    {
-        value: 1,
-        text: "Điểm cộng, điểm trừ",
-        items: [
-            {
-                value: 30192,
-                text: "Quy trình",
-                items: []
-            }
-        ]
-    },
-    {
-        value: 2,
-        text: "Nghiên cứu khoa học",
-        items: [
-            {
-                value: 30190,
-                text: "Khách hàng",
-                items: [
-                    {
-                        value: 40629,
-                        text: "s",
-                        items: [
-                            {
-                                value: 40630,
-                                text: "ss",
-                                items: [],
-                                isLeaf: true
-                            }
-                        ],
-                        isLeaf: false
-                    }
-                ]
-            },
-            {
-                value: 30193,
-                text: "ffff",
-                items: []
-            }
-        ]
-    }
-];
-
-    listDataAsync.then(function (items) {
-        var _ = absol._;
-        var $ = absol.$;
-        var items2 = JSON.parse(JSON.stringify(items));
-        items2.forEach(function visit(item) {
-            item.isLeaf = item.icon.class.indexOf('mdi-account') >= 0;
-            if (item.items) {
-                item.items.forEach(visit);
-            }
-        });
-
-        // var box = _({
-        //     tag: 'selecttreeleafbox',
-        //     props: {
-        //         items: items2,
-        //         enableSearch: true
-        //     },
-        //     on: {
-        //         pressitem: function (event) {
-        //             this.value = event.item.value;
-        //             // console.log(event)
-        //         }
-        //     }
-        // }).addTo(document.body);
-        // var bt = _('<button>TARGET</button>').addTo(document.body);
-        // box.followTarget = bt;
-        // box.viewToSelected();
-
-        items2.unshift({
-            text:'--chon gia tri--',
-            value:null,
-            isLeaf: true
-        });
-        console.log(items2)
-
-        var menu = {
-            tag: 'selecttreeleafmenu',
-            props: {
-                items: item3,
-                enableSearch: true,
-                nullValue: null,
-                openValue: 19
-            },
-            on: {
-                change: function () {
-                    absol.require('snackbar').show('change : ' + this.value);
-                }
-            }
-        };
-
-        _({
-            tag: 'modal',
-            child: {
-                style: {
-                    minWidth: '50vw',
-                    height: '95vh',
-                    padding: '10px',
-                    border: '1px solid black',
-                    overflow: 'auto'
-                },
-                child: [
-                    {style: {height: '80vh'}},
-                    menu,
-                    {style: {height: '80vh'}},
-
-                ]
-            }
-
-        }).addTo(document.body);
-
-
-    });
-
-
+    absol.remoteNodeRequireAsync(location.href.replace('.html', '.js'));
 </script>
 </body>
 </html>

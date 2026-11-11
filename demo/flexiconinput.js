@@ -43,6 +43,18 @@ $('#ip0').selfReplace(input0);
 $('#ip1').selfReplace(input1);
 $('#ip2').selfReplace(input2);
 
+var inputex = _({
+    tag:'excelwidthinput',
+    style:{
+      size: 'default',
+    },
+    on:{
+        change: function (event){
+            console.log(this.value);
+        }
+    }
+}).addTo(document.body);
+
 ['v0', 'small', 'regular', 'large'].forEach(function (size) {
     var input0 = _({
         tag: 'flexiconinput',
@@ -103,4 +115,17 @@ _('br').addTo(document.body);
     }).addTo(ctn);
 
 });
+
+var input5 = _({
+    tag: 'ExcelWidthInput'.toLowerCase(),
+    style:{width: '300px'},
+    props: {
+        value: 'FFDDEE'
+    },
+    on: {
+        change: function (event){
+            absol.require('snackbar').show(input5.value);
+        }
+    }
+}).addTo(document.body);
 
