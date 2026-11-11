@@ -89,7 +89,7 @@
     line-height: 18px;
 }
 
-.as-stacked-horizontal-bar-rect{
+.as-stacked-horizontal-bar-rect {
     height: 20px;
     vertical-align: top;
     display: inline-block;
@@ -106,7 +106,7 @@
     --background-color: red;
 }
 
-.as-linear-background:before {
+.as-linear-background::before {
     position: absolute;
     z-index: 0;
     content: "";
