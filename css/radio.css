@@ -100,7 +100,8 @@ span.absol-radio-right-label {
 
 
 
-.absol-radio.disabled {
+.absol-radio.disabled,
+.absol-radio.read-only {
     cursor: default;
 }
 

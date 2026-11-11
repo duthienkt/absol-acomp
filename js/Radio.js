@@ -139,11 +139,11 @@ Radio.property = {
 
 Radio.property.readOnly = {
     set: function (value) {
-        this.classList.toggle('readonly', !!value);
-        this.$input.readOnly = !!value;
+        this.classList.toggle('read-only', !!value);
+        this.$radioInput.readOnly = !!value;
     },
     get: function () {
-        return this.$input.readOnly;
+        return  this.$radioInput.readOnly;
     }
 }
 
