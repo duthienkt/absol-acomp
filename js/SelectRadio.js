@@ -67,7 +67,7 @@ SelectRadio.prototype._updateReadOnly = function () {
 
 
 SelectRadio.property.items = {
-    set: function (items) {
+    set: function (items) {//todo: not strict value
         this._items = items || [];
         this.clearChild();
         var size = this.extendStyle.size || 'regular';
