@@ -3,28 +3,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Radio và RadioButton</title>
+    <title>Radio, RadioInput và SelectRadio</title>
     <script src="../dist/absol-acomp.js"></script>
     <style>
         body { font: 14px Arial, sans-serif; margin: 24px; color: #222; }
         #test_print { margin-top: 24px; }
-        .radio-demo-option > .absol-radio { display: inline-block; }
+        h1 { font-size: 24px; }
         section { margin-bottom: 32px; }
         h2 { font-size: 20px; }
         h3 { margin-top: 0; font-size: 16px; }
+        h4 { margin: 20px 0 12px; }
+        .radio-demo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-gap: 16px;
+        }
         .radio-demo-example {
-            display: inline-block;
-            vertical-align: top;
-            min-width: 220px;
-            margin: 0 16px 16px 0;
+            min-width: 0;
             padding: 16px;
             border: 1px solid #ddd;
             border-radius: 4px;
         }
         .radio-demo-option { margin-bottom: 8px; }
+        .radio-demo-option > .absol-radio { display: inline-block; }
         .radio-demo-option > label[for] { margin-left: 8px; vertical-align: middle; }
-        .radio-demo-option > span { margin-left: 8px; vertical-align: middle; }
+        .radio-demo-example .as-select-radio { flex-wrap: wrap; }
         .radio-demo-example p { margin-bottom: 0; color: #555; }
+        @media (max-width: 360px) {
+            body { margin: 12px; }
+            .radio-demo-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
