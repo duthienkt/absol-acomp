@@ -27,6 +27,16 @@ mixClass(RadioInput, AbstractStyleExtended);
 
 RadioInput.tag = "RadioInput".toLowerCase();
 
+RadioInput.prototype.extendStyle.variant = 'primary';
+
+RadioInput.prototype.styleHandlers.variant = {
+    set: function (value) {
+        if (value !== 'primary') value = 'v0';
+        this.attr('data-variant', value);
+        return value;
+    }
+};
+
 RadioInput.render = function (data) {
     return _({
             tag: 'label',

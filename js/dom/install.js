@@ -49,6 +49,7 @@ import QuickMenu from "../QuickMenu";
 import QuickPath from "../QuickPath";
 import RadioButton from "../RadioButton";
 import Radio from "../Radio";
+import SelectRadio from "../SelectRadio";
 import RemoteSvg from "../RemoteSvg";
 import ResizeBox from "../ResizeBox";
 import SearchTextInput, { SearchMultiModeInput } from "../Searcher";
@@ -90,7 +91,7 @@ import CountdownClock from "../CountdownClock";
 import Toast from "../Toast";
 import {
     EmojiMutedIcon,
-    ImportantOutlineIcon,
+    ImportantOutlineIcon, LockMenuIco,
     MdiStoreMarkerOutline,
     ProcedureOutlineIcon,
     ProcessOutlineIcon, SmileIcon,
@@ -183,7 +184,6 @@ import CollapsibleTreeNavigator from "../CollapsibleTreeNavigator";
 import NotificationPanel, {
     NPSection,
     NPDropdownButton,
-    NPMessage,
     NPItem,
     NPList,
     MNPNotificationVirtualDropdown
@@ -326,6 +326,7 @@ export var publicCreators = [
     PathMenu,
     PathView,
     Radio,
+    SelectRadio,
     RadioButton,
     RadioInput,
     RibbonSplitButton,
@@ -342,6 +343,7 @@ export var publicCreators = [
     SelectListBox,
     SelectTreeBox,
     SelectMenu2,
+    SelectRadio,
     SingleSelectList,
     SelectBox,
     MultiCheckTreeLeafBox,
@@ -382,6 +384,7 @@ export var publicCreators = [
     TrackBar,
     TrackBarInput,
     SpinnerIco,
+    LockMenuIco,
     SmileIcon,
     ProcessOutlineIcon,
     ProcedureOutlineIcon,
@@ -468,6 +471,9 @@ function install(core) {
     core.install('MMultiCheckTreeLeafMenu'.toLowerCase(), MultiCheckTreeLeafMenu);
     core.install('mknav', MKNavigator);
     core.install('multiselectmenu',MultiCheckMenu)
+    core.install('radiobutton', RadioInput);
+    core.install('checkboxbutton', CheckboxInput);
+
 }
 
 export default install;

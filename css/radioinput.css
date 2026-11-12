@@ -17,11 +17,12 @@ label.as-radio-input {
 }
 
 label.as-radio-input.as-readonly,
+label.as-radio-input.as-read-only,
 label.as-radio-input.as-disabled {
     cursor: default;
 }
 
-label.as-radio-input:hover {
+label.as-radio-input:not(.as-readonly):not(.as-read-only):not(.as-disabled):hover {
     background-color: var(--candy-hover-background-color);
 }
 
@@ -73,6 +74,33 @@ label.as-radio-input.as-disabled,
 label.as-radio-input.as-disabled:hover {
     border-color: #929292;
     background-color: #ebebe4;
+}
+
+
+/* Primary keeps a white background and colors only the border and mark. */
+label.as-radio-input[data-variant="primary"],
+label.as-radio-input[data-variant="primary"]:hover {
+    --radio-color: var(--primary-color);
+    border-color: var(--radio-color);
+    background-color: white;
+}
+
+label.as-radio-input[data-variant="primary"] .as-radio-input-check-mark {
+    background-color: var(--radio-color);
+}
+
+label.as-radio-input[data-variant="primary"]:not(.as-readonly):not(.as-read-only):not(.as-disabled):hover {
+    --radio-color: #1E7183;
+    background-color: white;
+}
+
+label.as-radio-input[data-variant="primary"]:not(.as-readonly):not(.as-read-only):not(.as-disabled):active {
+    --radio-color: var(--active-primary-color);
+}
+
+label.as-radio-input[data-variant="primary"].as-disabled,
+label.as-radio-input[data-variant="primary"].as-disabled:hover {
+    --radio-color: var(--as-disabled-natural-color);
 }
 
 .as-select-radio {

@@ -51,7 +51,7 @@ Radio.render = function () {
 
 
 
-Radio.prototype.extendStyle.variant = 'v0';
+Radio.prototype.extendStyle.variant = 'primary';
 Radio.prototype.extendStyle.checkPosition = 'left';
 
 Radio.prototype.styleHandlers.variant = {
@@ -123,7 +123,7 @@ Radio.property = {
     },
     disabled: {
         set: function (value) {
-            this.$input.disabled = !!value;
+            this.$radioInput.disabled = !!value;
             if (value) {
                 this.addClass('disabled');
             }
