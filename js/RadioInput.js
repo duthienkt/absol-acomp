@@ -267,9 +267,12 @@ ShareSerializer.addHandlerBefore({
             stroke: elt.getComputedStyleValue('border-color'),
             strokeWidth: 1
         });
-        var inner = elt.querySelector('.as-radio-input-check-mark');
-        if (inner)
-            accept(inner)
+        var inner;
+        if (elt.classList.contains('as-checked')) {
+            inner = elt.querySelector('.as-radio-input-check-mark');
+            if (inner)
+                accept(inner)
+        }
     }
 }, 'Border');
 
