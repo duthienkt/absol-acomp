@@ -25,7 +25,7 @@ function Radio() {
         .on('change', this.notifyChange.bind(this));
     this.$labels = $$('span', this);
 
-    OOP.drillProperty(this, this.$input, ['value', 'checked']);
+    OOP.drillProperty(this, this.$radioInput, ['value', 'checked']);
     AbstractStyleExtended.call(this);
 
     //todo: add to hidden div to prevent lost value

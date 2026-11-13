@@ -1,8 +1,10 @@
 import '../css/radioinput.css';
 import ACore from "../ACore";
 import Dom from "absol/src/HTML5/Dom";
-import { mixClass } from "absol/src/HTML5/OOP";
+import { drillProperty, mixClass } from "absol/src/HTML5/OOP";
 import { AbstractStyleExtended } from "./Abstraction";
+import { ShareSerializer } from "absol/src/Print/printer";
+import Rectangle from "absol/src/Math/Rectangle";
 
 //new tech, not working version
 
@@ -17,6 +19,7 @@ function RadioInput() {
     AbstractStyleExtended.call(this);
     this.$input = $('input', this)
         .on('change', this.notifyChange.bind(this));
+    drillProperty(this, this.$input, 'value');
     this.checked = false;
     this.disabled = false;
     this.on('click', this.eventHandler.click);
@@ -63,6 +66,7 @@ RadioInput.render = function (data) {
  * as normal, change event will be fired when radio change by system
  */
 RadioInput.prototype.notifyChange = function () {
+    this._updateCheckedClass();
     var event = { checked: this.checked };
     this.emit('change', event, this);
 };
@@ -237,11 +241,54 @@ RadioInput.autoReplace = function () {
     }
 };
 
-RadioInput.initAfterLoad = function (){
-    Dom.documentReady.then(function (){
+RadioInput.initAfterLoad = function () {
+    Dom.documentReady.then(function () {
         RadioInput.autoReplace();
     })
 };
 
 
 export default RadioInput;
+
+
+ShareSerializer.addHandlerBefore({
+    match: (elt, scope, stack) => {
+        return elt.hasClass && elt.hasClass('as-radio-input');
+    },
+    exec: (printer, elt, scope, stack, accept) => {
+        var bound = Rectangle.fromClientRect(elt.getBoundingClientRect());
+        bound.x -= printer.O.x;
+        bound.y -= printer.O.y;
+        printer.circle({
+            r: bound.width / 2,
+            x: bound.x + bound.width / 2,
+            y: bound.y + bound.height / 2
+        }, {
+            stroke: elt.getComputedStyleValue('border-color'),
+            strokeWidth: 1
+        });
+        var inner = elt.querySelector('.as-radio-input-check-mark');
+        if (inner)
+            accept(inner)
+    }
+}, 'Border');
+
+
+ShareSerializer.addHandlerBefore({
+    match: (elt, scope, stack) => {
+        return elt.hasClass && elt.hasClass('as-radio-input-check-mark');
+    },
+    exec: (printer, elt, scope, stack, accept) => {
+        var bound = Rectangle.fromClientRect(elt.getBoundingClientRect());
+        bound.x -= printer.O.x;
+        bound.y -= printer.O.y;
+        printer.circle({
+            r: bound.width / 2,
+            x: bound.x + bound.width / 2,
+            y: bound.y + bound.height / 2
+        }, {
+            fill: elt.getComputedStyleValue('background-color'),
+        });
+        return false;
+    }
+}, '*')

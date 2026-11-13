@@ -33,6 +33,8 @@ label.as-radio-input:not(.as-readonly):not(.as-read-only):not(.as-disabled):hove
     background-color: #606060;
     font-size: inherit;
     border-radius: 50%;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
 }
 
 
@@ -67,6 +69,16 @@ label.as-radio-input[data-size="large"] .as-radio-input-check-mark {
 
 input.as-radio-input-value:not(:checked) ~ .as-radio-input-check-mark {
     display: none;
+}
+
+@media print {
+    .as-radio-input.as-checked  .as-radio-input-check-mark {
+        display: block !important;
+    }
+}
+
+.as-printer-content .as-radio-input.as-checked  .as-radio-input-check-mark {
+    display: block !important;
 }
 
 
