@@ -440,6 +440,8 @@ export function SearchMenuInput() {
         .on('click', this.eventHandler.clickMenuButton);
     this.$input = $('.as-search-menu-input-text', this)
         .on('input', this.eventHandler.input);
+    this.$clearButton = $('.as-search-menu-input-clear-button', this)
+        .on('click', this.eventHandler.clickClearButton);
     this.typingTO = -1;
 
 
@@ -451,7 +453,7 @@ SearchMenuInput.tag = 'searchmenuinput';
 
 SearchMenuInput.render = function () {
     return _({
-        class: 'as-search-menu-input',
+        class: ['as-search-menu-input', 'as-empty'],
         extendEvent:['pressmenu', 'stoptyping'],
         child: [
             {
@@ -471,16 +473,36 @@ SearchMenuInput.render = function () {
                     type: 'search',
                     placeholder: LanguageSystem.getText('txt_search') || 'Search...'
                 }
+            },
+            {
+                tag: 'button',
+                class: 'as-search-menu-input-clear-button',
+                attr: {
+                    type: 'button',
+                    'aria-label': 'Clear search'
+                },
+                child: 'times-circle-ico'
             }
         ]
     });
 };
 
-SearchMenuInput.property = {};
+SearchMenuInput.property = {
+    value: {
+        set: function (value) {
+            this.$input.value = value == null ? '' : String(value);
+            this.classList.toggle('as-empty', this.$input.value.length === 0);
+        },
+        get: function () {
+            return this.$input.value;
+        }
+    }
+};
 
 SearchMenuInput.eventHandler = {};
 
 SearchMenuInput.eventHandler.input = function (event) {
+    this.classList.toggle('as-empty', this.$input.value.length === 0);
     clearTimeout(this.typingTO);
     this.typingTO = setTimeout(() => {
         this.typingTO = -1;
@@ -493,10 +515,15 @@ SearchMenuInput.eventHandler.input = function (event) {
     }, 500);
 };
 
+SearchMenuInput.eventHandler.clickClearButton = function (event) {
+    this.value = '';
+    this.$input.focus();
+    this.eventHandler.input(event);
+};
+
 SearchMenuInput.eventHandler.clickMenuButton = function (event) {
     this.emit('pressmenu', {type:'pressmenu', target: this, originalEvent: event}, this);
 };
 
-// TODO: Add value, placeholder, waiting and menu properties.
 
 ACore.install(SearchMenuInput);

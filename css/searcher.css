@@ -246,6 +246,39 @@
     background: transparent;
     color: inherit;
     font: inherit;
+    outline: none;
 }
 
-/* TODO: Add menu popup, loading and clear-button styles. */
+.as-search-menu-input-text::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    display: none;
+}
+
+.as-search-menu-input-text::-ms-clear {
+    display: none;
+}
+
+.as-search-menu-input-clear-button {
+    display: flex;
+    flex: 0 0 var(--base-size);
+    align-items: center;
+    justify-content: center;
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: rgb(132, 132, 132);
+    cursor: pointer;
+    font-size: inherit;
+}
+
+.as-search-menu-input-clear-button > svg {
+    width: calc(16em / 14);
+    height: calc(16em / 14);
+    fill: currentColor;
+}
+
+.as-search-menu-input.as-empty .as-search-menu-input-clear-button {
+    visibility: hidden;
+}
+
+/* TODO: Add menu popup and loading styles. */
