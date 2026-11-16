@@ -194,3 +194,58 @@
 }
 
 
+
+/* SearchMenuInput */
+.as-search-menu-input {
+    display: inline-flex;
+    align-items: stretch;
+    box-sizing: border-box;
+    min-width: 0;
+    --base-size: 30px;
+    height: var(--base-size);
+    border: 1px solid var(--border-color);
+    border-radius: var(--default-radius);
+    font-size: var(--default-font-size);
+    background-color: white;
+}
+
+.as-search-menu-input-menu-button {
+    flex: 0 0 var(--base-size);
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: rgb(132, 132, 132);
+    cursor: pointer;
+    position: relative;
+    height: 100%;
+    width: calc(var(--base-size) * 1.5);
+    overflow: hidden;
+}
+
+.as-search-menu-input-menu-button > .mdi-magnify {
+    font-size: 1.75em;
+    line-height: 1;
+    display: inline-block;
+}
+
+.as-search-menu-input-menu-button > .mdi-menu-down {
+    position: absolute;
+    right: -0.25em;
+    font-size: 1.2em;
+    top: calc(50% - 0.6em);
+    line-height: 1;
+    display: inline-block;
+}
+
+.as-search-menu-input-text {
+    flex: 1 1 0;
+    min-width: 0;
+    border: none;
+    padding: 0 var(--as-input-horizontal-padding);
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+/* TODO: Add menu popup, loading and clear-button styles. */

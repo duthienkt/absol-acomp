@@ -428,3 +428,75 @@ SMMIActionController.prototype.ev_clickPrev = function (event) {
 SMMIActionController.prototype.ev_clickNext = function (event) {
     this.elt.emit('next', { target: this.elt, type: 'next' }, this.elt);
 };
+
+
+/**
+ * Search input with a menu button.
+ * @augments {AElement}
+ * @constructor
+ */
+export function SearchMenuInput() {
+    this.$menuButton = $('.as-search-menu-input-menu-button', this)
+        .on('click', this.eventHandler.clickMenuButton);
+    this.$input = $('.as-search-menu-input-text', this)
+        .on('input', this.eventHandler.input);
+    this.typingTO = -1;
+
+
+
+    // TODO: Initialize menu items and popup behavior.
+}
+
+SearchMenuInput.tag = 'searchmenuinput';
+
+SearchMenuInput.render = function () {
+    return _({
+        class: 'as-search-menu-input',
+        extendEvent:['pressmenu', 'stoptyping'],
+        child: [
+            {
+                tag: 'button',
+                class: 'as-search-menu-input-menu-button',
+                attr: {
+                    type: 'button',
+                    'aria-label': 'Search options'
+                },
+                child: ['span.mdi.mdi-magnify',
+                    'span.mdi.mdi-menu-down']
+            },
+            {
+                tag: 'input',
+                class: 'as-search-menu-input-text',
+                attr: {
+                    type: 'search',
+                    placeholder: LanguageSystem.getText('txt_search') || 'Search...'
+                }
+            }
+        ]
+    });
+};
+
+SearchMenuInput.property = {};
+
+SearchMenuInput.eventHandler = {};
+
+SearchMenuInput.eventHandler.input = function (event) {
+    clearTimeout(this.typingTO);
+    this.typingTO = setTimeout(() => {
+        this.typingTO = -1;
+        this.emit('stoptyping', {
+            type: 'stoptyping',
+            target: this,
+            value: this.$input.value,
+            originalEvent: event
+        }, this);
+    }, 500);
+};
+
+SearchMenuInput.eventHandler.clickMenuButton = function (event) {
+    this.emit('pressmenu', {type:'pressmenu', target: this, originalEvent: event}, this);
+};
+
+// TODO: Add value, placeholder, waiting and menu properties.
+
+ACore.install(SearchMenuInput);
