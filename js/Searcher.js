@@ -1,7 +1,6 @@
 import '../css/searcher.css';
 import ACore from "../ACore";
 import OOP, { mixClass } from "absol/src/HTML5/OOP";
-import AElement from "absol/src/HTML5/AElement";
 import { SpinnerIco } from "./Icons";
 import LanguageSystem from "absol/src/HTML5/LanguageSystem";
 import { AbstractStyleExtended } from "./Abstraction";
@@ -436,6 +435,7 @@ SMMIActionController.prototype.ev_clickNext = function (event) {
  * @constructor
  */
 export function SearchMenuInput() {
+    AbstractStyleExtended.call(this);
     this.$menuButton = $('.as-search-menu-input-menu-button', this)
         .on('click', this.eventHandler.clickMenuButton);
     this.$input = $('.as-search-menu-input-text', this)
@@ -444,12 +444,14 @@ export function SearchMenuInput() {
         .on('click', this.eventHandler.clickClearButton);
     this.typingTO = -1;
 
-
-
     // TODO: Initialize menu items and popup behavior.
 }
 
+mixClass(SearchMenuInput, AbstractStyleExtended);
+
 SearchMenuInput.tag = 'searchmenuinput';
+
+SearchMenuInput.prototype.extendStyle.size= 'regular';
 
 SearchMenuInput.render = function () {
     return _({

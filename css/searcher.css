@@ -209,6 +209,18 @@
     background-color: white;
 }
 
+.as-search-menu-input[data-size="large"] {
+    font-size: var(--large-font-size);
+    --base-size: var(--large-size);
+    border-radius: var(--large-radius);
+}
+
+.as-search-menu-input[data-size="regular"] {
+    font-size: var(--default-font-size);
+    --base-size: var(--default-size);
+    border-radius: var(--default-radius);
+}
+
 .as-search-menu-input-menu-button {
     flex: 0 0 var(--base-size);
     border: none;
@@ -216,6 +228,7 @@
     background: transparent;
     color: rgb(132, 132, 132);
     cursor: pointer;
+    font-size: inherit;
     position: relative;
     height: 100%;
     width: calc(var(--base-size) * 1.5);
