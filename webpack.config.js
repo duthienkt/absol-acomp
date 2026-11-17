@@ -63,7 +63,7 @@ module.exports = {
             },
             {
                 test: /\.(tpl|txt|xml|rels)$/i,
-                use: 'raw-loader',
+                type: 'asset/source',
             },
             {
                 test: /\.css$/i,
@@ -72,11 +72,25 @@ module.exports = {
         ]
     },
     optimization: {
-        minimize: false
+        minimize: false,
+        // Keep the last successful bundle when compilation fails.
+        emitOnErrors: false
     },
     devServer: {
         compress: true,
-        disableHostCheck: true,
+        allowedHosts: 'all',
+        static: {
+            directory: __dirname,
+            // Static watching reloads immediately, independently of compilation.
+            // Let webpack's successful compilation trigger live reload instead.
+            watch: false
+        },
+        client: {
+            webSocketTransport: 'ws'
+        },
+        webSocketServer: 'ws',
+        hot: false,
+        liveReload: true,
         host: '0.0.0.0',
         // port:8080,
         // public: 'https://c9.absol.cf'
