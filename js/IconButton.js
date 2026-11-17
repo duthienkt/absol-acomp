@@ -1,80 +1,83 @@
 import '../css/iconbutton.css';
 import ACore from "../ACore";
+import AElement from "absol/src/HTML5/AElement";
+import { AbstractStyleExtended } from "./Abstraction";
+import { mixClass } from "absol/src/HTML5/OOP";
 
 var _ = ACore._;
-var $ = ACore.$;
 
-
+/**
+ * @extends AElement
+ * @augments AbstractStyleExtended
+ * @constructor
+ */
 function IconButton() {
-    this.$iconContainer = $('.absol-icon-button-icon-container', this);
-    this.$textContainer = $('.absol-icon-button-text-container', this);
-    this.$attachhook = _('attachhook').addTo(this);
-    this.sync = new Promise(function (rs) {
-        this.$attachhook.on('error', rs);
-    }.bind(this))
+    this._icon = null;
+    AbstractStyleExtended.call(this);
 }
 
-IconButton.tag = IconButton;
+mixClass(IconButton, AbstractStyleExtended);
+
+IconButton.tag = 'iconbutton';
+IconButton.prototype.extendStyle.variant = 'v0';
 
 IconButton.render = function () {
     return _({
-        tag: "button",
-        class: ['absol-icon-button'],
-        child: ['.absol-icon-button-icon-container', '.absol-icon-button-text-container']
+        tag: 'button',
+        class: 'as-icon-button',
+        attr: { type: 'button' }
     });
 };
 
-IconButton.prototype.addChild = function (child) {
-    if (child instanceof Array) {
-        child.forEach(function () {
-            this.addChild(child);
-        }.bind(this));
-    }
-    else {
-        if (!this.$iconContainerChild) {
-            this.$iconContainerChild = child;
-            this.$iconContainer.addChild(child);
-            this.sync = this.sync.then(this.updateTextPosition.bind(this));
+IconButton.prototype.styleHandlers.fontSize = {
+    set: function (value) {
+        if (value) {
+            this.style.fontSize = typeof value === 'number' ? value + 'px' : value;
+            this.extendStyle.size = 'text';
         }
-        else if (!this.$textContainerChild) {
-            this.$textContainerChild = child;
-            this.$textContainer.addChild(child);
-            this.sync = this.sync.then(this.updateTextPosition.bind(this));
+        else {
+            this.style.fontSize = '';
         }
     }
-    return this;
 };
 
-IconButton.prototype.updateTextPosition = function () {
-    var heightStyle = parseFloat(this.getComputedStyleValue('height').replace('px', ''));
-    var iconContainerHeightStyle = parseFloat(this.$iconContainerChild.getComputedStyleValue('height').replace('px', ''));
-    if (heightStyle - iconContainerHeightStyle > 0) {
-        this.$iconContainer.addStyle({
-            width: heightStyle + 'px',
-            height: heightStyle + 'px'
-        });
-        this.addStyle('line-height', heightStyle - 2 + 'px');
-        this.$textContainer.addStyle({
-            'height': heightStyle + 'px',
-            'line-height': heightStyle + 'px'
-        });
+IconButton.prototype.styleHandlers.size = {
+    set: function (value) {
+        if (value === 'default') value = 'regular';
+        if (['v0', 'small', 'regular', 'large', 'text'].indexOf(value) < 0) {
+            value = 'regular';
+        }
+        this.attr('data-size', value);
+        return value;
     }
-    if (this.$textContainerChild) {
-        var textContainerBound = this.$textContainer.getBoundingClientRect();
-        var bound = this.getBoundingClientRect();
-        if (textContainerBound.right < bound.right - 2) {
-            this.$textContainer.addStyle('width', textContainerBound.width + (bound.right - 2 - textContainerBound.right) + 'px');
+};
 
+IconButton.prototype.styleHandlers.variant = {
+    set: function (value) {
+        if (['v0', 'primary', 'tertiary', 'secondary', 'light', 'link', 'danger'].indexOf(value) < 0) {
+            value = 'v0';
+        }
+        if (value !== 'v0' && this.extendStyle.size === 'v0') {
+            this.extendStyle.size = 'regular';
+        }
+        this.attr('data-variant', value);
+        return value;
+    }
+};
+
+IconButton.property = {
+    icon: {
+        set: function (value) {
+            value = value || null;
+            var icon = value === null ? null : _(value);
+            this.clearChild();
+            if (icon) this.addChild(icon);
+            this._icon = value;
+        },
+        get: function () {
+            return this._icon;
         }
     }
-}
-
-IconButton.prototype.clearChild = function () {
-    res.$iconContainer.clearChild();
-    res.$textContainer.clearChild();
-    this.$textContainerChild = undefined;
-    this.$iconContainerChild = undefined;
-    return this;
 };
 
 ACore.install(IconButton);

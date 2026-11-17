@@ -1,168 +1,204 @@
-button.absol-button {
-    text-align: left;
-    background-color: #ebebeb;
-    border: solid 1px #c0c0c0;
-    border-radius: 0.2em;
-    font-size: 1em;
-    overflow: hidden;
-    height: 2em;
-}
-
-.absol-icon-button {
-    text-align: left;
+.as-icon-button {
+    --base-size: 30px;
+    --icon-size: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    box-sizing: border-box;
+    width: var(--base-size);
+    height: var(--base-size);
     padding: 0;
-    margin: 0;
+    border: 1px solid transparent;
+    border-radius: var(--default-radius);
+    font: inherit;
+    color: var(--dark-color);
     background-color: #ebebeb;
-    border: solid 1px #c0c0c0;
-    border-radius: 0.2em;
-    font-size: 1em;
-    overflow: hidden;
-    line-height: 2em;
-    box-sizing: content-box;
-    height: 2em;
-    white-space: nowrap;  
-    
-}
-
-.absol-icon-button,
-.absol-icon-button *{
-    -webkit-user-select: none;  /* Chrome 49+ */
-    -moz-user-select: none;     /* Firefox 43+ */
-    -ms-user-select: none;      /* No support yet */
+    cursor: pointer;
     user-select: none;
 }
 
-
-.absol-icon-button:hover {
-    background-color: rgb(213, 213, 213);
+.as-icon-button:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
 }
 
-.absol-icon-button:active {
-    -webkit-box-shadow: inset 0 0.2em 0.25em rgba(0, 0, 0, 0.125);
-    box-shadow: inset 0 0.2em 0.25em rgba(0, 0, 0, 0.125);
+.as-icon-button:disabled {
+    cursor: default;
 }
 
-.absol-icon-button:focus {
-    outline: none;
+.as-icon-button > * {
+    flex: none;
+    display: block;
+    font-size: var(--icon-size);
+    line-height: 1;
 }
 
-.absol-icon-button-icon-container {
-    display: inline-block;
-    vertical-align: middle;
-    width: 2em;
-    height: 2em;
-    text-align: center;
-    background-color: rgba(0, 0, 0, 0.0893617021);
-    line-height: inherit;
-    box-sizing: border-box;
-}
-
-.absol-icon-button-icon-container>i {
-    font-size: 1em;
-    color: rgb(146, 146, 146);
-    line-height: inherit;
-}
-
-.absol-icon-button-icon-container>svg {
+.as-icon-button > svg,
+.as-icon-button > img {
     width: 1em;
     height: 1em;
+    object-fit: contain;
 }
 
-.absol-icon-button-text-container:empty,
-.absol-icon-button-icon-container:empty {
-    display: none;
+.as-icon-button[data-size="v0"] {
+    border-radius: 0.3em;
 }
 
-.absol-icon-button-text-container {
-    border-left: solid 1px #c0c0c0;
-    display: inline-block;
-    vertical-align: middle;
-    height: 2em;
-    box-sizing: border-box;
-    line-height: 2em;
-    text-align: center;
+.as-icon-button[data-size="small"] {
+    --base-size: var(--small-size);
+    --icon-size: var(--small-icon-size);
+    border-radius: var(--small-radius);
 }
 
-.absol-icon-button-text-container>span,
-.absol-icon-button-text-container>div {
-    font-size: 1em;
-    text-align: center;
-    margin-left: 0.7em;
-    margin-right: 0.7em;
-    line-height: inherit;
+.as-icon-button[data-size="regular"] {
+    --base-size: var(--default-size);
+    --icon-size: var(--default-icon-size);
 }
 
-.absol-icon-button.primary,
-.absol-button.primary {
-    border-color: #357ebd;
-    background-color: #428bca;
+.as-icon-button[data-size="large"] {
+    --base-size: var(--large-size);
+    --icon-size: var(--large-icon-size);
+    border-radius: var(--large-radius);
+}
+
+.as-icon-button[data-size="text"] {
+    --base-size: calc(2em + 2px);
+    --icon-size: calc(20em / 14);
+}
+
+
+.as-icon-button[data-variant="primary"] {
+    background-color: var(--primary-color);
     color: white;
 }
 
-.absol-icon-button.primary .absol-icon-button-icon-container>i {
+.as-icon-button[data-variant="primary"]:hover:not(:disabled) {
+    background-color: var(--hover-primary-color);
+}
+
+.as-icon-button[data-variant="primary"]:disabled {
+    background-color: var(--disabled-primary-color);
+}
+
+.as-icon-button[data-variant="primary"]:active:not(:disabled) {
+    background-color: var(--active-primary-color);
+}
+
+.as-icon-button[data-variant="secondary"] {
+    background-color: var(--secondary-color);
+    border: 1px solid var(--primary-color);
+    color: var(--primary-color);
+}
+
+.as-icon-button[data-variant="secondary"]:hover:not(:disabled) {
+    color: var(--hover-primary-color);
+    border-color: var(--hover-primary-color);
+    background-color: var(--hover-secondary-color);
+}
+
+.as-icon-button[data-variant="secondary"]:disabled {
+    color: var(--disabled-primary-color);
+    border-color: var(--disabled-primary-color);
+    background-color: var(--disabled-secondary-color);
+}
+
+.as-icon-button[data-variant="secondary"]:active:not(:disabled) {
+    color: var(--active-primary-color);
+    border-color: var(--active-primary-color);
+    background-color: var(--active-secondary-color);
+}
+
+.as-icon-button[data-variant="tertiary"] {
+    background-color: var(--tertiary-color);
     color: white;
 }
 
-.absol-icon-button.primary .absol-icon-button-text-container {
-    border-left-color: #357ebd;
+.as-icon-button[data-variant="tertiary"]:hover:not(:disabled) {
+    background-color: var(--hover-tertiary-color);
 }
 
-.absol-icon-button.success,
-.absol-button.success {
-    border-color: #398439;
-    background-color: #47a447;
+.as-icon-button[data-variant="tertiary"]:disabled {
+    background-color: var(--disabled-tertiary-color);
+}
+
+.as-icon-button[data-variant="tertiary"]:active:not(:disabled) {
+    background-color: var(--active-tertiary-color);
+}
+
+.as-icon-button[data-variant="light"] {
+    background-color: white;
+    border: 1px solid var(--border-color);
+    color:  var(--dark-color);
+}
+
+.as-icon-button[data-variant="light"]:hover:not(:disabled) {
+    background-color: #f6f6f6;
+}
+
+.as-icon-button[data-variant="light"]:disabled {
+    border-color: var(--disabled-border-color);
+    color: var(--as-disabled-text-color);
+    background-color: var(--as-disabled-background-color);
+}
+
+.as-icon-button[data-variant="light"]:active:not(:disabled) {
+    color:  var(--dark-color);
+    background-color: #9A9C9E;
+}
+
+.as-icon-button[data-variant="link"] {
+    background-color: transparent;
+    color: var(--primary-color);
+
+}
+
+.as-icon-button[data-variant="link"]:hover:not(:disabled) {
+    color: var(--hover-primary-color);
+}
+
+.as-icon-button[data-variant="link"]:active:not(:disabled) {
+    box-shadow: none;
+    color: var(--disabled-primary-color);
+}
+
+.as-icon-button[data-variant="link"]:disabled {
+    color: var(--disabled-primary-color);
+}
+
+.as-icon-button[data-variant="danger"] {
+    background-color: var(--danger-color);
     color: white;
 }
 
-.absol-icon-button.success .absol-icon-button-icon-container>i {
-    color: white;
+.as-icon-button[data-variant="danger"]:hover:not(:disabled) {
+    background-color: var(--hover-danger-color);
 }
 
-.absol-icon-button.success .absol-icon-button-text-container {
-    border-left-color: #398439;
+.as-icon-button[data-variant="danger"]:disabled {
+    background-color: var(--disabled-danger-color);
 }
 
-.absol-icon-button.warning,
-.absol-button.warning {
-    background-color: #ed9c28;
-    border-color: #d58512;
-    color: white;
+.as-icon-button[data-variant="danger"]:active:not(:disabled) {
+    background-color: var(--active-danger-color);
 }
 
-.absol-icon-button.warning .absol-icon-button-icon-container>i {
-    color: white;
+.as-icon-button[data-variant="v0"] {
+    border: var(--button-border);
+    border-radius: var(--button-round-coner);
+    background-color: var(--button-background-color_1);
+    color:  var(--dark-color);
+
 }
 
-.absol-icon-button.warning .absol-icon-button-text-container {
-    border-left-color: #d58512;
+.as-icon-button[data-variant="v0"]:hover:not(:disabled) {
+    background-color: var(--button-background-color_2);
 }
 
-.absol-icon-button.danger,
-.absol-button.danger {
-    background-color: #d2322d;
-    border-color: #ac2925;
-    color: white;
+.as-icon-button[data-variant="v0"]:disabled {
+    opacity: 0.65;
 }
 
-.absol-icon-button.danger .absol-icon-button-icon-container>i {
-    color: white;
-}
-
-.absol-icon-button.danger .absol-icon-button-text-container {
-    border-left-color: #ac2925;
-}
-
-.absol-icon-button.info,
-.absol-button.info {
-    background-color: #5bc0de;
-    border-color: #46b8da;
-    color: white;
-}
-
-.absol-icon-button.info .absol-icon-button-icon-container>i {
-    color: white;
-}
-
-.absol-icon-button.info .absol-icon-button-text-container {
-    border-left-color: #46b8da;
+.as-icon-button[data-variant="v0"]:active:not(:disabled) {
+    box-shadow: inset 0 0.2em 0.25em rgba(0, 0, 0, 0.125);
 }
