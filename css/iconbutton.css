@@ -126,6 +126,26 @@
     background-color: var(--active-tertiary-color);
 }
 
+.as-icon-button[data-variant="neutral"] {
+    background-color: var(--neutral-color);
+    border-color: var(--neutral-border-color);
+    color: var(--dark-color);
+}
+
+.as-icon-button[data-variant="neutral"]:hover:not(:disabled) {
+    background-color: var(--hover-neutral-color);
+}
+
+.as-icon-button[data-variant="neutral"]:active:not(:disabled) {
+    background-color: var(--active-neutral-color);
+}
+
+.as-icon-button[data-variant="neutral"]:disabled {
+    background-color: var(--disabled-neutral-color);
+    border-color: var(--disabled-border-color);
+    color: var(--as-disabled-text-color);
+}
+
 .as-icon-button[data-variant="light"] {
     background-color: white;
     border: 1px solid var(--border-color);

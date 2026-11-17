@@ -54,7 +54,7 @@ IconButton.prototype.styleHandlers.size = {
 
 IconButton.prototype.styleHandlers.variant = {
     set: function (value) {
-        if (['v0', 'primary', 'tertiary', 'secondary', 'light', 'link', 'danger'].indexOf(value) < 0) {
+        if (['v0', 'primary', 'tertiary', 'secondary', 'neutral', 'light', 'link', 'danger'].indexOf(value) < 0) {
             value = 'v0';
         }
         if (value !== 'v0' && this.extendStyle.size === 'v0') {
