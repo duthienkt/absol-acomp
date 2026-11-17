@@ -487,6 +487,7 @@ MListModal.eventHandler.searchModify = function () {
 
 MListModal.eventHandler.scroll = function () {
     var scrollerBound = this.$listScroller.getBoundingClientRect();
+    if (this.$listPages.length === 0) return;
     var topIdx = this._findFirstPageIdx();
     var fontSize = this.$listScroller.getFontSize() || 14;
     var screenSize = Dom.getScreenSize();
