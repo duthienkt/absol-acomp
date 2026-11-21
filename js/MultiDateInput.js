@@ -42,6 +42,7 @@ function MultiDateInput() {
 
     this.observer.observe(this.$itemCtn);
     this.$icon.requestUpdateSize = this.listCtrl.viewChange.bind(this.listCtrl);
+    this.$text = $('.as-multi-date-input-text', this);
 
     /**
      * @name value
@@ -86,9 +87,15 @@ MultiDateInput.render = function () {
                     'data-ml-key': 'txt_select_value'
                 },
                 class: 'as-multi-date-input-body'
-            }
+            },
+            '.as-multi-date-input-text'
         ]
     });
+};
+
+MultiDateInput.prototype.updateText = function () {
+    var value = this.value ||[];
+    this.$text.innerText = value.map(it => formatDateTime(it, 'dd/MM/yyyy')).join(', ');
 };
 
 MultiDateInput.property.value = {
@@ -114,6 +121,7 @@ MultiDateInput.property.value = {
         var computedValue = this.value;//apply minmax
         this.listCtrl.viewItems(computedValue);
         this.emittedValue = computedValue;
+        this.updateText();
     },
     get: function () {
         var value = (this.rawValue || []).slice();
@@ -136,6 +144,7 @@ MultiDateInput.property.min = {
         var computedValue = this.value;//apply minmax
         this.listCtrl.viewItems(computedValue);
         this.emittedValue = computedValue;
+        this.updateText();
     },
     get: function () {
         return this.rawMin || null;
@@ -151,6 +160,7 @@ MultiDateInput.property.max = {
         var computedValue = this.value;//apply minmax
         this.listCtrl.viewItems(computedValue);
         this.emittedValue = computedValue;
+        this.updateText();
     },
     get: function () {
         var rawMin = this.rawMin;
@@ -163,6 +173,25 @@ MultiDateInput.property.max = {
         return rawMax || null;
     }
 };
+
+MultiDateInput.property.disabled = {
+    set: function () {
+        this.classList.toggle('as-disabled', true);
+    },
+    get: function () {
+        return this.hasClass('as-disabled');
+    }
+};
+
+MultiDateInput.property.readOnly = {
+    set: function () {
+        this.classList.toggle('as-read-only', true);
+    },
+    get: function () {
+        return this.hasClass('as-read-only');
+    }
+};
+
 
 MultiDateInput.prototype.revokeResource = function () {
     if (this.observer) {
@@ -410,6 +439,8 @@ MDIDropdownController.prototype.viewItems = function (items) {
 }
 
 MDIDropdownController.prototype.ev_click = function (event) {
+    if (this.elt.disabled) return;
+    if (this.elt.readOnly) return;
     if (hitElement(this.$btn, event) || event.target === this.elt.$body || event.target === this.elt
         || event.target === this.elt) {
         this.open();

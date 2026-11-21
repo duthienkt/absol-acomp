@@ -292,6 +292,54 @@
     padding-right: var(--base-size);
     position: relative;
     box-sizing: border-box;
+    background-color: white;
+}
+
+.as-multi-date-input-text {
+    display: none;
+}
+
+.as-multi-date-input.as-read-only.as-border-none {
+    display: flex;
+    align-items: center;
+}
+.as-multi-date-input.as-read-only.as-border-none .as-multi-date-input-text {
+    display: inline-block;
+}
+
+.as-multi-date-input.as-read-only.as-border-none *:not(.as-multi-date-input-text){
+    display: none;
+}
+
+    /* Read-only keeps the default white background, like DateInput. */
+.as-multi-date-input.as-background-none,
+.as-multi-date-input.as-border-none {
+    background-color: transparent;
+}
+
+.as-multi-date-input.as-border-none {
+    border-color: transparent;
+}
+
+.as-multi-date-input.as-disabled {
+    background-color: var(--as-disabled-background-color);
+    color: var(--as-disabled-text-color);
+}
+
+.as-multi-date-input.as-disabled *,
+.as-multi-date-input.as-read-only *{
+    pointer-events: none;
+}
+
+.as-multi-date-input.as-disabled .absol-selectbox-item-close,
+.as-multi-date-input.as-read-only .absol-selectbox-item-close {
+    display: none;
+}
+
+
+.as-multi-date-input.as-disabled .absol-selectbox-item-text ,
+.as-multi-date-input.as-read-only  .absol-selectbox-item-text {
+    padding-right: 5px;
 }
 
 .as-multi-date-input.as-width-percent {
