@@ -508,9 +508,15 @@ ExpTree.property.status = {
     });
 
 ExpTree.prototype.addChild = function (child) {
-    if (!child.__isExpTree__) throw new Error('Child node must be a ExpTree');
-    child.level = this.level + 1;
-    this.$itemsContainer.addChild(child);
+    if (child && child.forEach && child.map){
+        child.forEach(c => this.addChild(c));
+    }
+    else {
+        if (!child.__isExpTree__) throw new Error('Child node must be a ExpTree');
+        child.level = this.level + 1;
+        this.$itemsContainer.addChild(child);
+    }
+
 };
 
 ExpTree.prototype.addChildBefore = function (child, at) {
@@ -652,6 +658,10 @@ ExpGroup.prototype.getRoot = function () {
 
 ExpGroup.prototype.getNode = function () {
     return null;
+};
+
+ExpGroup.prototype.getChildren = function () {
+    return Array.prototype.slice.call(this.childNodes);
 };
 
 ACore.install(ExpNode);
