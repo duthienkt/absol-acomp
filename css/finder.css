@@ -1,4 +1,19 @@
 .as-finder {
+    --finder-bg: #ffffff;
+    --finder-button-bg: #e7eef3;
+    --finder-selected-bg: #eaf3fd;
+
+    --finder-border-color: #e3ebf2;
+    --finder-input-border-color: #d3dfec;
+
+    --finder-text-color: #3c4856;
+    --finder-muted-color: #89929c;
+    --finder-icon-color: #53616e;
+    --finder-disabled-color: #afbac4;
+
+    --finder-folder-color: #ffd451;
+    --finder-folder-accent-color: #f4b62c;
+
     font-size: 1rem;
     position: relative;
     --finder-header-height: 51px;
@@ -6,6 +21,14 @@
     overflow: hidden;
     font-family: Roboto, sans-serif;
 }
+
+.as-finder-layout {
+    display: grid;
+    grid-template-columns: var(--finder-nav-width) 1fr;
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+}
+
 
 .as-finder.as-compact-mode {
     --finder-header-height: 0;
@@ -15,15 +38,29 @@
     display: none;
 }
 
-.as-finder-header {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: var(--finder-header-height);
-    width: 100%;
-    border-bottom: 1px solid #dddddd;
-    box-sizing: border-box;
+.as-finder-address-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--distance-3);
 }
+
+
+.as-finder-address-ctn {
+    border: 1px solid var(--finder-border-color);
+    height: var(--default-size);
+    flex-grow: 1;
+    box-sizing: border-box;
+    border-radius: var(--default-radius);
+}
+
+
+.as-finder-action-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
 
 .as-finder-header .as-flexicon-button {
     min-width: 110px;
@@ -31,18 +68,28 @@
 
 .as-finder-nav-ctn,
 .as-finder-search-ctn {
-    position: absolute;
-    left: 0;
-    top: var(--finder-header-height);
     width: var(--finder-nav-width);
-    bottom: 0;
     border-right: 1px solid #dddddd;
-    padding-top: 29px;
     background-color: white;
-    z-index: 20;
 }
 
 .as-finder-nav-ctn {
+    position: relative;
+    padding-right: 4px;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    box-sizing: border-box;
+
+}
+
+.as-finder-nav-resizer {
+    left: var(--finder-nav-width);
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    position: absolute;
+    cursor: ew-resize;
+    user-select: none;
 }
 
 .as-finder-search-ctn {
@@ -54,10 +101,7 @@
 .as-finder-nav-header,
 .as-finder-search-header {
     display: flex;
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
+
     height: 29px;
     box-sizing: border-box;
     border-bottom: 1px solid #dddddd;
@@ -77,8 +121,6 @@
 .as-finder-nav-ctn > .as-exp-group,
 .as-finder-search-ctn > .as-finder-search-body {
     overflow-y: auto;
-    width: 100%;
-    height: 100%;
 }
 
 
@@ -116,19 +158,14 @@
 }
 
 .as-finder-body {
-    position: absolute;
-    right: 0;
-    left: var(--finder-nav-width);
-    top: var(--finder-header-height);
-    bottom: 0;
-    padding-top: 29px;
+    position: relative;
+    display: grid;
+    padding: var(--distance-4);
+    grid-template-rows: auto auto 1fr;
+    gap: var(--distance-2);
 }
 
 .as-finder-content-header {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
     height: 29px;
     box-sizing: border-box;
     border-bottom: 1px solid white;
@@ -136,9 +173,10 @@
 
 }
 
-.as-finder-content-header-left {
-    flex-grow: 1;
+.as-finder-action-right >*:not(:first-child){
+    margin-left: var(--distance-2);
 }
+
 
 .as-finder:not(.as-mobile) .as-finder-content-header-right::after {
     content: "Kéo thả file vào đây để tải lên";
@@ -158,12 +196,10 @@
 
 .as-finder-normal-action-button-ctn,
 .as-finder-tiny-action-button-ctn {
-    position: absolute;
-    left: 10px;
-    top: calc(50% - 15px);
-    white-space: nowrap;
-    max-width: calc(100% - 50px);
-    overflow: hidden;
+    flex-grow: 1;
+    /*white-space: nowrap;*/
+    /*max-width: calc(100% - 50px);*/
+    /*overflow: hidden;*/
 }
 
 .as-finder-normal-action-button-ctn > button:not(:last-child),
@@ -186,7 +222,6 @@
 .as-finder-content-header button.as-ribbon-button {
     height: 30px;
 }
-
 
 
 .as-finder-tiny-action-button-ctn button span {
@@ -218,44 +253,11 @@
     display: none;
 }
 
-.as-finder-nav-ctn {
-    overflow-y: auto;
-
-}
 
 .as-finder-content-ctn {
     overflow-y: auto;
     z-index: 1;
 }
-
-.as-finder.as-mini-layout .as-finder-body {
-    left: 0;
-}
-
-.as-finder.as-mini-layout .as-finder-nav-ctn,
-.as-finder.as-mini-layout .as-finder-search-ctn {
-    left: calc(var(--finder-nav-width) * -1);
-    transition: left 0.2s;
-}
-
-
-.as-finder.as-mini-layout.as-nav-open .as-finder-nav-ctn,
-.as-finder.as-mini-layout.as-nav-open .as-finder-search-ctn {
-    left: 0;
-}
-
-.as-finder.as-mini-layout.as-nav-open::after {
-    content: "";
-    display: block;
-    z-index: 8;
-    position: absolute;
-    left: 0;
-    top: var(--finder-header-height);
-    width: 100%;
-    height: 100%;
-    background-color: rgba(169, 169, 172, 0.2);
-}
-
 
 .as-finder-content::before,
 .as-finder-content::after {
@@ -281,8 +283,7 @@
 .as-finder:not(.as-writable-folder) .as-finder-header button[name="delete"],
 .as-finder:not(.as-writable-folder) .as-finder-header button[name="rename"],
 .as-finder:not(.as-writable-folder) .as-finder-header button[name="move"],
-.as-finder.as-disable-create-folder .as-finder-header button[name="new_folder"]
-{
+.as-finder.as-disable-create-folder .as-finder-header button[name="new_folder"] {
     display: none;
 }
 
@@ -351,7 +352,7 @@
     white-space: nowrap;
 }
 
-.as-finder-task-check >span{
+.as-finder-task-check > span {
     display: inline-block;
     vertical-align: middle;
 }
@@ -364,6 +365,27 @@
 
 .as-finder-task-check .mdi.mdi-alert-decagram-outline {
     color: red;
+}
+
+.as-finder-history-ctn {
+    display: inline-flex;
+    border-radius: var(--default-radius);
+    /*border: 1px solid var(--neutral-border-color);*/
+}
+
+.as-finder-history-ctn > .as-icon-button:first-child {
+    border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+}
+
+
+.as-finder-history-ctn > .as-icon-button:last-child {
+    border-bottom-left-radius: 0;
+    border-top-left-radius: 0;
+}
+
+.as-finder-history-ctn > .as-icon-button + .as-icon-button {
+    margin-left: -1px;
 }
 
 
@@ -383,7 +405,6 @@
     background-position: center;
     background-repeat: no-repeat;
     box-sizing: border-box;
-    border: 1px solid #c0c0c0;
 }
 
 .as-file-thumbnail-check {
@@ -503,11 +524,11 @@ div[data-view-as="list"] .as-file-thumbnail-file-name {
 }
 
 
-div[data-view-as="lage_icons"] .as-file-thumbnail-background{
+div[data-view-as="lage_icons"] .as-file-thumbnail-background {
     width: 200px;
     height: 200px;
 }
 
-div[data-view-as="lage_icons"]  .as-file-thumbnail-file-name {
+div[data-view-as="lage_icons"] .as-file-thumbnail-file-name {
     width: 200px;
 }

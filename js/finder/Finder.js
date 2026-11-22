@@ -23,8 +23,7 @@ import EventEmitter, { isMouseRight } from "absol/src/HTML5/EventEmitter";
 import ContextCaptor from "../ContextMenu";
 import TextArea2 from "../TextArea2";
 import FileThumbnail from "./FileThumbnail";
-import noop from "absol/src/Code/noop";
-import SearchTextInput from "../Searcher";
+import SearchTextInput, { SearchMenuInput } from "../Searcher";
 import Context from "absol/src/AppPattern/Context";
 import { nonAccentVietnamese } from "absol/src/String/stringFormat";
 import { randomIdent } from "absol/src/String/stringGenerate";
@@ -34,9 +33,15 @@ import { getScreenSize } from "absol/src/HTML5/Dom";
 import { cropTextByUTF8BytesCount } from "absol/src/String/stringUtils";
 import { copyText } from "absol/src/HTML5/Clipboard";
 import Snackbar from "../Snackbar";
+import PathMenu from "../PathMenu";
+import RibbonSplitButton from "../RibbonSplitButton";
+import IconButton from "../IconButton";
 
 var isMobile = BrowserDetector.isMobile;
 
+/**
+ * Root path is empty string, root/html means /html
+ */
 /***
  * @extends AElement
  * @constructor
@@ -59,10 +64,8 @@ function Finder() {
     });
 
     this.domSignal = new DomSignal(_('attachhook').addTo(this));
-    this.$header = $('.as-finder-header', this);
     this.$nomalActionCtn = $('.as-finder-normal-action-button-ctn', this);
     this.$tinyActionCtn = $('.as-finder-tiny-action-button-ctn', this);
-    this.$contentHeader = $('.as-finder-content-header', this);
 
     this.$navCtn = $('.as-finder-nav-ctn', this);
     this.$nav = $(ExpGroup.tag, this.$navCtn);
@@ -73,8 +76,12 @@ function Finder() {
     this.$contentCtn = $('.as-finder-content-ctn', this);
     this.$content = $('.as-finder-content', this);
     this.$body = $('.as-finder-body', this);
+    this.$actionBar = $('.as-finder-action-bar', this);
+    this.$addressBar = $('.as-finder-address-bar', this);
     this.$commandButtons = $$('.as-finder-nav-header button', this)
-        .concat($$('.as-finder-content-header button', this))
+        .concat($$(FlexiconButton.tag, this.$actionBar))
+        .concat($$(RibbonSplitButton.tag, this.$actionBar))
+        .concat($$(IconButton.tag, this.$addressBar))
         .concat($$('.as-finder-search-footer button', this))
         .concat($$('.as-finder-search-header button', this))
         .reduce((ac, cr) => {
@@ -96,6 +103,13 @@ function Finder() {
     this.$searchTypeSelect = $('.as-finder-search-type-select', this);
     this.$searchText = $('.as-finder-search-text', this);
 
+    this.$navResizer = $('.as-finder-nav-resizer', this);
+    /**
+     *
+     * @type {PathMenu}
+     */
+    this.$pathMenu = $(PathMenu.tag, this);
+
     this.fileSystem = new AbsolFileSystem();
     this.layoutCtn = new LayoutController(this);
     this.navCtrl = new NavigatorController(this);
@@ -104,6 +118,7 @@ function Finder() {
     this.commandCtrl = new CommandController(this);
     this.folderDialog = new FolderDialog(this);
     this.searchCtrl = new SearchController(this);
+    this.resizeCtrl = new ResizeController(this);
 
     /***
      * @type {string}
@@ -140,81 +155,220 @@ Finder.render = function () {
         },
         child: [
             {
-                class: 'as-finder-header',
+                class: 'as-finder-layout',
                 child: [
                     {
-                        class: 'as-finder-normal-action-button-ctn',
-                        /* child: Finder.prototype.actions.map(act => ({
-                             tag: FlexiconButton.tag,
-                             attr: { name: act.name },
-                             props: {
-                                 text: act.text,
-                                 // icon: act.icon
-                             }
-                         }))*/
-                    },
-                    {
-                        class: 'as-finder-tiny-action-button-ctn',
-                        /*child: Finder.prototype.actions.map(act => ({
-                            tag: 'button',
-                            attr: { name: act.name, title: act.text },
-                            child: act.icon
-                        }))*/
-                    }
-                ]
-            },
-            {
-                class: ['as-finder-nav-ctn'],
-                child: [
-                    {
-                        class: 'as-finder-nav-header',
+                        class: ['as-finder-nav-ctn'],
                         child: [
                             {
-                                class: 'as-finder-nav-header-left',
-                                child: [{
-                                    tag: 'button',
-                                    class: 'as-transparent-button',
-                                    attr: { title: "Close Navigator", name: 'nav_toggle' },
-                                    child: 'span.mdi.mdi-menu-open'
-                                }]
-                            },
-                            {
-                                class: 'as-finder-nav-header-right',
+                                class: 'as-finder-nav-header',
                                 child: [
                                     {
-                                        tag: 'button',
-                                        class: 'as-transparent-button',
-                                        attr: { title: "Search", name: 'switch_to_search' },
-                                        child: 'span.mdi.mdi-magnify',
+                                        tag: RibbonButton,
+                                        props: {
+                                            text: "Finder"
+                                        }
                                     },
                                     {
-                                        tag: 'button',
-                                        class: 'as-transparent-button',
-                                        attr: { title: "Expand All", name: 'nav_expand_all' },
+                                        class: 'as-finder-nav-header-left',
+                                        child: [{
+                                            tag: 'button',
+                                            class: 'as-transparent-button',
+                                            attr: { title: "Close Navigator", name: 'nav_toggle' },
+                                            child: 'span.mdi.mdi-menu-open'
+                                        }]
+                                    },
+                                    {
+                                        class: 'as-finder-nav-header-right',
+                                        child: [
+                                            {
+                                                tag: 'button',
+                                                class: 'as-transparent-button',
+                                                attr: { title: "Expand All", name: 'nav_expand_all' },
 
-                                        child: 'span.mdi.mdi-arrow-expand-vertical',
-                                    },
-                                    {
-                                        tag: 'button',
-                                        class: 'as-transparent-button',
-                                        attr: { title: "Collapse All", name: 'nav_collapse_all' },
-                                        child: 'span.mdi.mdi-arrow-collapse-vertical'
-                                    },
-                                    {
-                                        tag: 'button',
-                                        class: 'as-transparent-button',
-                                        attr: { title: "Reload", name: 'reload' },
-
-                                        child: 'span.mdi.mdi-reload'
+                                                child: 'span.mdi.mdi-arrow-expand-vertical',
+                                            },
+                                            {
+                                                tag: 'button',
+                                                class: 'as-transparent-button',
+                                                attr: { title: "Collapse All", name: 'nav_collapse_all' },
+                                                child: 'span.mdi.mdi-arrow-collapse-vertical'
+                                            }
+                                        ]
                                     }
                                 ]
+                            },
+                            {
+                                tag: ExpGroup.tag,
+                                class: 'as-bscroller',
+                                props: {
+                                    isDirectory: true
+                                }
                             }
+
                         ]
                     },
                     {
-                        tag: ExpGroup.tag,
-                        class: 'as-bscroller'
+                        tag: DropZone.tag,
+                        attr: { 'data-view-as': 'list' },
+                        class: ['as-finder-body'],
+                        child: [
+                            {
+                                class: 'as-finder-address-bar',
+                                child: [
+                                    {
+                                        class: 'as-finder-history-ctn',
+                                        child: [
+                                            {
+                                                tag: IconButton,
+                                                style: { size: 'regular', variant: 'neutral' },
+                                                attr: {
+                                                    name: 'historyBack',
+                                                },
+                                                props: { icon: 'span.mdi.mdi-chevron-left' }
+                                            },
+                                            {
+                                                tag: IconButton,
+                                                style: { size: 'regular', variant: 'neutral' },
+                                                attr: {
+                                                    name: 'historyForward',
+                                                },
+                                                props: { icon: 'span.mdi.mdi-chevron-right' }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        tag: IconButton,
+                                        style: { size: 'regular', variant: 'neutral' },
+                                        attr: {
+                                            name: 'reload',
+                                        },
+                                        props: { icon: 'span.mdi.mdi-reload' }
+                                    },
+                                    {
+                                        class: 'as-finder-address-ctn',
+                                        child: PathMenu
+                                    },
+                                    {
+                                        tag: SearchMenuInput,
+
+                                    }
+                                ]
+                            },
+                            {
+                                class: 'as-finder-action-bar',
+                                child: [
+                                    {
+                                        class: 'as-finder-normal-action-button-ctn',
+                                    },
+                                    {
+                                        class: 'as-finder-tiny-action-button-ctn'
+                                    },
+                                    {
+                                        class: 'as-finder-action-right',
+                                        child: [
+                                            {
+                                                tag: 'button',
+                                                style: { display: 'none' }, // todo
+                                                attr: { title: 'Open Navigator', name: 'nav_toggle' },
+                                                class: 'as-transparent-button',
+                                                child: ['span.mdi.mdi-menu']
+                                            },
+                                            {
+                                                tag: RibbonSplitButton,
+                                                attr: { title: 'View As', name: 'content_view_as' },
+                                                style: { variant: 'light', size: 'regular' },
+                                                props: {
+                                                    // text: 'List',
+                                                    icon: 'span.mdi.mdi-format-list-bulleted-square',
+                                                    items: [
+                                                        {
+                                                            icon: 'span.mdi.mdi-format-list-bulleted-square',
+                                                            text: 'Detail',
+                                                            value: 'detail',
+                                                        },
+                                                        {
+                                                            icon: 'span.mdi.mdi-format-columns',
+                                                            text: 'List',
+                                                            value: 'list',
+
+                                                        },
+                                                        {
+                                                            text: 'Medium Icons',
+                                                            icon: 'span.mdi.mdi-grid',
+                                                            value: 'content'
+                                                        },
+                                                        {
+                                                            text: 'Lage Icons',
+                                                            icon: 'span.mdi.mdi-image-outline',
+                                                            value: 'lage_icons'
+                                                        }
+                                                    ]
+                                                },
+                                            },
+                                            {
+                                                tag: IconButton,
+                                                attr: { title: 'Sort', name: 'content_sort_by' },
+                                                style: {
+                                                    size: 'regular',
+                                                    variant: 'light'
+                                                },
+                                                props: {
+                                                    icon: 'span.mdi.mdi-sort',
+                                                    menuAnchor: [2, 5, 3, 4],
+                                                    items: [
+                                                        { text: 'Name', value: 'name', icon: 'span.mdi.mdi-check' },
+                                                        { text: 'Size', value: 'size' },
+                                                        { text: 'File Type', value: 'file_type' },
+                                                        { text: 'Modified Date', value: 'modified_date' },
+                                                        { text: 'Created Date', value: 'created_date' },
+                                                        { text: 'Last Accessed', value: 'last_accessed' },
+                                                        { text: 'Privilege', value: 'privilege' },
+                                                        { text: 'Owner', value: 'owner' },
+                                                        { text: 'Group', value: 'group' },
+                                                        '-------',
+                                                        {
+                                                            text: 'Ascending',
+                                                            value: 'ascending',
+                                                            icon: 'span.mdi.mdi-check'
+                                                        },
+                                                        { text: 'Descending', value: 'descending' }
+                                                    ]
+                                                }
+                                            }
+                                        ]
+                                    }
+
+                                ]
+                            },
+                            {
+                                tag: Hanger.tag,
+                                class: 'as-finder-content-ctn',
+                                props: {
+                                    hangOn: 5
+                                },
+                                child: {
+                                    class: ['as-finder-content',]
+                                }
+                            },
+                            {
+                                class: 'as-finder-upload-overlay',
+                                child: [
+                                    {
+                                        class: 'as-finder-upload-overlay-icon-ctn',
+                                        child: 'span.mdi.mdi-cloud-upload-outline'
+                                    },
+                                    {
+                                        child: { text: 'Thả file vào đây để tải lên' }
+                                    }
+                                ]
+
+                            },
+
+                        ]
+
                     }
+
                 ]
             },
             {
@@ -287,81 +441,9 @@ Finder.render = function () {
                 ]
             },
             {
-                tag: DropZone.tag,
-                attr: { 'data-view-as': 'list' },
-                class: ['as-finder-body'],
-                child: [
-                    {
-                        class: 'as-finder-content-header',
-                        child: [
-                            {
-                                class: 'as-finder-content-header-left',
-                                child: [
-                                    {
-                                        tag: 'button',
-                                        attr: { title: 'Open Navigator', name: 'nav_toggle' },
-                                        class: 'as-transparent-button',
-                                        child: ['span.mdi.mdi-menu']
-                                    },
-                                    {
-                                        tag: RibbonButton,
-                                        attr: { title: 'View As', name: 'content_view_as' },
-                                        class: 'as-transparent-button',
-                                        props: {
-                                            text: 'List',
-                                            icon: 'span.mdi.mdi-format-list-bulleted-square',
-                                            items: [
-                                                {
-                                                    icon: 'span.mdi.mdi-format-list-bulleted-square',
-                                                    text: 'List',
-                                                    value: 'list',
-                                                }, {
-                                                    text: 'Medium Icons',
-                                                    icon: 'span.mdi.mdi-grid',
-                                                    value: 'content'
-                                                },
-                                                {
-                                                    text: 'Lage Icons',
-                                                    icon: 'span.mdi.mdi-image-outline',
-                                                    value: 'lage_icons'
-                                                }
-                                            ]
-                                        },
-                                        // child: ['span.mdi.mdi-format-list-bulleted-square']
-                                    }
-                                ]
-                            },
-                            {
-                                class: 'as-finder-content-header-right',
-                            }
-                        ]
-                    },
-                    {
-                        tag: Hanger.tag,
-                        class: 'as-finder-content-ctn',
-                        props: {
-                            hangOn: 5
-                        },
-                        child: {
-                            class: ['as-finder-content',]
-                        }
-                    },
-                    {
-                        class: 'as-finder-upload-overlay',
-                        child: [
-                            {
-                                class: 'as-finder-upload-overlay-icon-ctn',
-                                child: 'span.mdi.mdi-cloud-upload-outline'
-                            },
-                            {
-                                child: { text: 'Thả file vào đây để tải lên' }
-                            }
-                        ]
-
-                    }
-                ]
+                tag: Hanger,
+                class: 'as-finder-nav-resizer'
             }
-
         ]
     });
 };
@@ -764,13 +846,12 @@ FinderCommands.copy_url = {
             if (elt.isDirectory) return;
             var url = elt.stat.url;
             if (!url) return;
-            copyText(url).then(()=>{
-               Snackbar.show('Đã sao chép liên kết vào bộ nhớ tạm');
+            copyText(url).then(() => {
+                Snackbar.show('Đã sao chép liên kết vào bộ nhớ tạm');
             });
         });
     }
 };
-
 
 
 FinderCommands.rename = {
@@ -1053,6 +1134,7 @@ FinderCommands.reload = {
         this.fileSystem.clearCache();
         this.navCtrl.reload().then(() => {
             this.navCtrl.viewDir(this.path);
+
         });
     }
 };
@@ -1062,6 +1144,7 @@ FinderCommands.content_view_as = {
      * @this Finder
      */
     exec: function (value, item) {
+        console.log('content_view_as', value, item);
         this.$commandButtons['content_view_as'].text = item.text;
         this.$commandButtons['content_view_as'].icon = item.icon;
         this.$body.attr('data-view-as', value);
@@ -1193,7 +1276,7 @@ function CommandController(elt) {
     this.commands = Object.assign({}, this.elt.commands);
     this.buttonNames = ['upload', 'view', 'download', 'move', 'rename', 'delete'];
     this.folderMenuItemNames = ['upload_to_folder', 'move_dir'];
-    this.contentMenuItemNames = ['view', 'download','copy_url', 'upload', 'select_all', 'move', 'delete', 'rename'];
+    this.contentMenuItemNames = ['view', 'download', 'copy_url', 'upload', 'select_all', 'move', 'delete', 'rename'];
 
     this.$navCtn = this.elt.$navCtn;
     this.$navCtn.defineEvent('contextmenu').on('contextmenu', this.ev_navContextMenu);
@@ -1786,16 +1869,20 @@ FolderDialog.prototype._init = function () {
                             class: 'as-finder-folder-dialog-tree-ctn',
                             child: [
                                 {
-                                    tag: ExpGroup.tag
-                                },
-                                {
-                                    tag: ExpTree.tag,
-                                    class: 'as-finder-folder-dialog-tree-root',
-                                    props: {
-                                        name: 'root',
-                                        icon: 'span.mdi.mdi-harddisk'
+                                    tag: ExpGroup.tag,
+                                    attr: {
+                                        'data-path': '',
+                                        isDirectory: true
                                     }
-                                }
+                                },
+                                // {
+                                //     tag: ExpTree.tag,
+                                //     class: 'as-finder-folder-dialog-tree-root',
+                                //     props: {
+                                //         name: 'root',
+                                //         icon: 'span.mdi.mdi-harddisk'
+                                //     }
+                                // }
                             ]
                         }
                     ]
@@ -1979,6 +2066,36 @@ var isMatchAccept = (accept, statInfo) => {
     return true;// not handle other case
 }
 
+
+function ResizeController(elt) {
+    this.elt = elt;
+    this.$navResizer = this.elt.$navResizer;
+    for (var key in this) {
+        if (key.startsWith('ev_')) {
+            this[key] = this[key].bind(this);
+        }
+    }
+    this.$navResizer.on({
+        dragstart: this.ev_dragStart,
+        drag: this.ev_drag,
+    })
+}
+
+
+ResizeController.prototype.ev_dragStart = function () {
+    var cpStyle = getComputedStyle(this.elt);
+    var width0 = cpStyle.getPropertyValue('--finder-nav-width') || '0px';
+    width0 = parseFloat(width0.replace(/[^0-9.]/g, ''));
+    this.width0 = width0;
+};
+
+
+ResizeController.prototype.ev_drag = function (event) {
+    var delta = event.currentPoint.x - event.startingPoint.x;
+    this.elt.style.setProperty('--finder-nav-width', Math.max(130, Math.round(this.width0 + delta)) + 'px');
+};
+
+
 /***
  *
  * @param {Finder} elt
@@ -1989,7 +2106,7 @@ function NavigatorController(elt) {
     this.path = '';
     this.rootPath = '';
 
-    this._states = {};
+    this._states = { '..': 'open' };
     this._notifiedVisibleIdx = 0;
 
     this.$navCtn = this.elt.$navCtn;
@@ -2004,6 +2121,9 @@ function NavigatorController(elt) {
     });
 
     this.$contentCtn.on('scroll', this.ev_contentScroll);
+    this.elt.$pathMenu.on('press', this.ev_pressPathMenu);
+    this.elt.$pathMenu.on('change', this.ev_changePathMenu);
+    this.history = [];
 }
 
 NavigatorController.prototype.onStart = function () {
@@ -2018,90 +2138,132 @@ NavigatorController.prototype.onStart = function () {
     this.reload(this.rootPath, true);
 };
 
-NavigatorController.prototype.reload = function (fromPath, autoOpen) {
-    var opened = !autoOpen;
-
-    var makeTree = (path, ctnElt) => {
-        if (!opened && ctnElt.path) {
-            this.viewDir(ctnElt.path, [this.elt.rootPath].concat(ctnElt.getPath()).join('/'));
-            opened = true;
-        }
-        return this.fileSystem.readDir(path).then(dirs => Promise.all(dirs.map(dir => this.fileSystem.stat(path + '/' + dir))))
-            .then(stats => stats.filter(stat => {
-                return stat.isDirectory
-            }))
-            .then(stats => {
-                var syncs = [];
-                ctnElt.clearChild();
-                var children = stats.map(stat => {
-                    var nodePath = path + '/' + stat.name;
-                    var node = _({
-                        tag: ExpTree.tag,
-
-                        props: {
-                            stat: stat,
-                            name: stat.displayName || stat.name,
-                            icon: { tag: 'img', props: { src: MessageInput.iconAssetRoot + '/folder.svg' } },
-                            path: nodePath,
-                        },
-                        on: {
-                            statuschage: () => {
-                                this._states[path + '/' + stat.name] = node.status;
-                            },
-                            press: () => {
-                                if (this.path !== nodePath)
-                                    this.viewDir(nodePath, [this.elt.rootPath].concat(node.getPath()).join('/'));
-                            }
-                        }
-
-                    });
-                    node.getNode().on({
-                        dblclick: () => {
-                            if (node.status === 'close') {
-                                node.status = 'open';
-                            }
-                            else if (node.status === 'open') {
-                                node.status = 'close';
-                            }
-                            this._states[nodePath] = node.status;
-                        }
-                    });
-                    this.$treeByPath[nodePath] = node;
-                    if (stat.name !== 'node_modules')
-                        syncs.push(makeTree(nodePath, node));
-                    if (!opened) {
-                        this.viewDir(nodePath, [this.elt.rootPath].concat(node.getPath()).join('/'));
-                        opened = true;
-                    }
-                    return node;
-                });
-                children.forEach(c => {
-                    ctnElt.addChild(c);
-                });
-                if (children.length) {
-                    if (this._states[ctnElt.path] === 'close' || this._states[ctnElt.path] === 'open') {
-                        ctnElt.status = this._states[ctnElt.path];
-                    }
-                    else {
-                        ctnElt.status = 'close';
-                    }
-                }
-                else {
-                    ctnElt.status = 'none';
-                }
-                return Promise.all(syncs);
-            });
-
+NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
+    depth = depth || 0;
+    if (depth > 5) return;//prevent loop
+    if (!nodeCtnElt.isDirectory) return;
+    var loaded = nodeCtnElt.attr('data-child-loaded') || false;
+    var isOpen = nodeCtnElt.status === 'open' || !nodeCtnElt.status;
+    if (loaded && !isOpen) return;//not need to load
+    var children = nodeCtnElt.getChildren().filter(child => child.isDirectory);
+    var syncs;
+    if (loaded) {
+        syncs = children.map(child => this.loadNode(child, depth + 1));
+        return Promise.all(syncs);
     }
 
+    var path = nodeCtnElt.path || '';
+    var fileSystem = this.elt.fileSystem;
+    return fileSystem.readDir(path).then(dirs => Promise.all(dirs.map(dir => fileSystem.stat(path + '/' + dir))))
+        .then(stats => stats.filter(stat => stat.isDirectory))
+        .then(stats => {
+            nodeCtnElt.clearChild();
+            var children = stats.map(stat => {
+                var nodePath = path + '/' + stat.name;
+                var nodeElt = _({
+                    tag: ExpTree,
+                    attr: {
+                        'data-path': nodePath
+                    },
+                    props: {
+                        isDirectory: stat.isDirectory,//always true
+                        name: stat.displayName || stat.name,
+                        icon: { tag: 'img', props: { src: MessageInput.iconAssetRoot + '/folder.svg' } },
+                        path: nodePath
+                    },
+                    on: {
+                        statuschange: () => {
+                            this._states[nodePath] = nodeCtnElt.status;
+                            if (nodeCtnElt.status === 'open') {
+                                this.loadNode(nodeElt);
+                            }
+                        },
+                        press: () => {
+                            if (this.path !== nodePath)
+                                this.viewDir(nodePath);
+                        }
+                    }
+                });
+                this.$treeByPath[nodePath] = nodeElt;
+                return nodeElt;
+            });
+            if (children.length === 0) {
+                nodeCtnElt.status = 'none';
+            }
+            else {
+                nodeCtnElt.status = this._states[path || '..'] === 'open' ? 'open' : 'close';
+            }
+            nodeCtnElt.attr('data-child-loaded', 'true');
+            nodeCtnElt.addChild(children);
+            if (nodeCtnElt.status === 'open') {
+                syncs = children.map(c => this.loadNode(c));
+                return Promise.all(syncs);
+            }
 
-    if (this.$treeByPath[fromPath || '..'])
-        return makeTree(fromPath, this.$treeByPath[fromPath || '..']);
-    return Promise.resolve();
+        });
 };
 
+NavigatorController.prototype.reload = function (fromPath, autoOpen) {
+    this.elt.$commandButtons['reload'].disabled = true;
+
+    var res;
+    if (this.$treeByPath[fromPath || '..'])
+        res = this.loadNode(this.$treeByPath[fromPath || '..']);
+    res = Promise.resolve(res).then(() => {
+        this.elt.$commandButtons['reload'].disabled = false;
+    });
+    var expNode;
+    if (autoOpen) {
+        res = res.then(() => {
+            expNode = $('exptree', this.$treeByPath[fromPath || '..']);
+            this.viewDir(expNode.path);
+        });
+    }
+    return res;
+};
+
+NavigatorController.prototype.updatePathMenu = function () {
+    var path = this.path || '';
+    var pathMenuElt = this.elt.$pathMenu;
+    var chain = path.split('/').reduce((ac, it, i) => {
+        var icon;
+        if (i === 0) {
+            icon = 'span.mdi.mdi-weather-cloudy';
+        }
+        else {
+            icon = 'span.mdi.mdi-folder';
+        }
+        var nd = { name: it, icon: icon };
+        ac.mPath.push(nd);
+        ac.cPath += it;
+        nd.path = ac.cPath;
+        var cPath = ac.cPath;
+        var sync = this.fileSystem.readDir(cPath).then(dirs => Promise.all(dirs.map(dir => this.fileSystem.stat(cPath + '/' + dir))))
+            .then(stats => stats.filter(stat => {
+                return stat.isDirectory
+            })).then(stats => {
+                nd.items = stats.map(stat => {
+                    return {
+                        name: stat.supporteDisplayName || stat.name,
+                        icon: 'span.mdi.mdi-folder',
+                        path: cPath + '/' + stat.name
+                    }
+                });
+            })
+
+        ac.syncs.push(sync)
+
+        ac.cPath += '/';
+        return ac;//
+    }, { cPath: '', mPath: [], syncs: [] });
+
+    Promise.all(chain.syncs).then(() => {
+        this.elt.$pathMenu.path = chain.mPath;
+    });
+
+}
+
 NavigatorController.prototype.viewDir = function (path) {
-    this.elt.selectCtrl.deselectAll();
     if (this.$treeByPath[this.path]) {
         this.$treeByPath[this.path].active = false;
         this.$treeByPath[this.path].active = false;
@@ -2113,9 +2275,11 @@ NavigatorController.prototype.viewDir = function (path) {
         if (c.status === 'close') c.status = 'open';
         c = c.getParent && c.getParent();
     }
+    this.loadNode(this.$treeByPath[this.path]);
 
     vScrollIntoView(this.$treeByPath[this.path].firstChild);
 
+    this.updatePathMenu();
 
     this.fileSystem.stat(path).then(stat => {
         this.elt.dirStat = stat;
@@ -2230,6 +2394,7 @@ NavigatorController.prototype.expandAll = function () {
         if (nodeElt.status === 'close') {
             nodeElt.status = 'open';
             this._states[nodeElt.path] = 'open';
+            nodeElt.emit('statuschange');
         }
         if (nodeElt.status === 'open') {
             nodeElt.getChildren().forEach(visit);
@@ -2265,8 +2430,19 @@ var fileTextQuery2Regex = text => {
         .replace(/\?/g, '.');
 
     return new RegExp(code, 'i');
-}
+};
 
+NavigatorController.prototype.ev_pressPathMenu = function (event) {
+    if (!event.index) return;
+    var pathItem = event.pathItem;
+    this.viewDir(pathItem.path);
+};
+
+
+NavigatorController.prototype.ev_changePathMenu = function (event) {
+    var item = event.item;
+    this.viewDir(item.path);
+};
 
 /***
  * @extends Context
