@@ -7,6 +7,7 @@ import AElement from "absol/src/HTML5/AElement";
 import { quickAssign } from "absol/src/HTML5/OOP";
 import { randomIdent } from "absol/src/String/stringGenerate";
 import noop from "absol/src/Code/noop";
+import { isMouseRight } from "absol/src/HTML5/EventEmitter";
 
 
 var implicitSortKeyArr = key => {
@@ -326,6 +327,7 @@ Object.defineProperty(DTHeadCell.prototype, 'elt', {
 
         var eventAdded = false;
         var onPointerDown = (event) => {
+            if (isMouseRight(event)) return;
             if (event.target.hasClass && event.target.hasClass('as-dt-header-cell-resizer')) return;
             if (!eventAdded) {
                 document.addEventListener('pointerup', onPointerUp);
