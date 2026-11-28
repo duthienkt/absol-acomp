@@ -6,7 +6,7 @@ import ResizeSystem from "absol/src/HTML5/ResizeSystem";
 import { getScreenSize, traceOutBoundingClientRect } from "absol/src/HTML5/Dom";
 import MultiSelectMenu from "./MultiSelectMenu";
 import CheckTreeLeafOnlyBox from "./CheckTreeLeafOnlyBox";
-import { copySelectionItemArray, isNaturalNumber, legacyKeyStringOf } from "./utils";
+import { copySelectionItemArray, isNaturalNumber, keyStringOf, legacyKeyStringOf } from "./utils";
 import BrowserDetector from "absol/src/Detector/BrowserDetector";
 import { parseMeasureValue } from "absol/src/JSX/attribute";
 import CheckUnsafeTreeLeafOnlyBox from "./CheckUnsafeTreeLeafOnlyBox";
@@ -14,6 +14,24 @@ import { arrayCompare, arrayUnique } from "absol/src/DataStructure/Array";
 import { AbstractInput, AbstractStyleExtended } from "./Abstraction";
 import { mixClass } from "absol/src/HTML5/OOP";
 import Rectangle from "absol/src/Math/Rectangle";
+
+
+function bfsSelectionValueDict(items) {
+    var queue = items.slice();
+    var count = 0;
+    var key, item;
+    var ac = {};
+    while (queue.length) {
+        item = queue.shift();
+        key = keyStringOf(item.value);
+        ac[key] = count++;
+        if (item.items && items.length > 0)
+        queue.push.apply(queue, item.items);
+        count++;
+    }
+
+    return ac;
+}
 
 
 /***
@@ -25,6 +43,9 @@ function MultiCheckTreeMenu() {
     this._items = [];
     this._values = [];//commited value
     this._viewValues = [];
+    this._dfsValueDict = null;
+    this._bfsValueDict = null;
+
     /***
      * @type {CheckTreeBox|CheckTreeLeafOnlyBox}
      */
@@ -96,6 +117,11 @@ function MultiCheckTreeMenu() {
     /**
      * @name readOnlyValues
      * @type {Array}
+     * @memberOf MultiCheckTreeMenu#
+     */
+    /**
+     * @name valueOrder
+     * @type {"bfs" | "dfs"}
      * @memberOf MultiCheckTreeMenu#
      */
 }
@@ -407,6 +433,8 @@ MultiCheckTreeMenu.property.items = {
     set: function (items) {
         this.$checkTreeBox.forceSelecting = true;
         this._items = copySelectionItemArray(items || [], { removeNoView: true });//not clone items
+        this._dfsValueDict = null;
+        this._bfsValueDict = null;
         this.$checkTreeBox.items = this._items;
         this.addStyle('--list-min-width', Math.max(145 + 20, this.$checkTreeBox.estimateSize.lv0Width || this.$checkTreeBox.estimateSize.width) + 'px');
         this.viewValues(this.$checkTreeBox.viewValues);
@@ -441,7 +469,15 @@ MultiCheckTreeMenu.property.values = {
     get: function () {
         if (this.isFocus) return this.autoCorrector.correctingValues(this._values.slice());
         var values = this.$checkTreeBox.values.slice();
-        return this.autoCorrector.correctingValues(values);
+        values = this.autoCorrector.correctingValues(values);
+        if (this.valueOrder !== 'bfs') return values;//default is dfs order
+        if (!this._bfsValueDict) {
+            this._bfsValueDict = bfsSelectionValueDict(this._items);
+        }
+
+        values.sort((a, b) => this._bfsValueDict[keyStringOf(a)] - this._bfsValueDict[keyStringOf(b)]);
+
+        return values;
     }
 };
 
@@ -804,7 +840,7 @@ MCTMDCorrectingValues.prototype.correctLeafValues = function (values) {
         var value = item.value + '';
         var parentValue = parent.value + '';
         var isExcluded = excludeNoSelectValues && item.noSelect;
-        checkedDict[value] =  (valueDict[value] || checkedDict[parentValue]) && !isExcluded;
+        checkedDict[value] = (valueDict[value] || checkedDict[parentValue]) && !isExcluded;
         if (Array.isArray(item.items) && item.items.length > 0) {
             item.items.forEach((cItem) => {
                 visitDown(cItem, item);
@@ -839,7 +875,7 @@ MCTMDCorrectingValues.prototype.correctLeafValues = function (values) {
 MCTMDCorrectingValues.prototype.correctingValues = function (values) {
     var res;
     if (this.elt.leafOnly) {
-        res =  this.correctLeafValues(values);
+        res = this.correctLeafValues(values);
     }
     else {
         res = this.correctNonLeafValues(values);
