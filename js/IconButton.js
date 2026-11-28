@@ -1,5 +1,7 @@
 import '../css/iconbutton.css';
 import ACore from "../ACore";
+import QuickMenu from "./QuickMenu";
+import { cleanMenuItemProperty } from "./utils";
 import AElement from "absol/src/HTML5/AElement";
 import { AbstractStyleExtended } from "./Abstraction";
 import { mixClass } from "absol/src/HTML5/OOP";
@@ -13,7 +15,13 @@ var _ = ACore._;
  */
 function IconButton() {
     this._icon = null;
+    this._menuHolder = null;
     AbstractStyleExtended.call(this);
+    /**
+     * @type {Array || "auto"}
+     * @name menuAnchor
+     * @memberOf IconButton#
+     */
 }
 
 mixClass(IconButton, AbstractStyleExtended);
@@ -24,6 +32,7 @@ IconButton.prototype.extendStyle.variant = 'v0';
 IconButton.render = function () {
     return _({
         tag: 'button',
+        extendEvent: ['select'],
         class: 'as-icon-button',
         attr: { type: 'button' }
     });
@@ -77,6 +86,50 @@ IconButton.property = {
         get: function () {
             return this._icon;
         }
+    }
+};
+
+/**
+ * Menu items, or a function returning the items each time the menu opens.
+ */
+IconButton.property.items = {
+    set: function (items) {
+        var thisB = this;
+        this._items = items || [];
+        if (typeof this._items === 'function' || this._items.length > 0) {
+            if (!this._menuHolder) {
+                this._menuHolder = QuickMenu.toggleWhenClick(this, {
+                    getMenuProps: function () {
+                        return {
+                            extendStyle: {
+                                'min-width': thisB.getBoundingClientRect().width + 'px'
+                            },
+                            items: typeof thisB._items === 'function' ? thisB._items() : thisB._items
+                        };
+                    },
+                    getFlowedElement: function () {
+                        return thisB;
+                    },
+                    getAnchor: () => {
+                        return thisB.menuAnchor || [1, 2, 6, 5];
+                    },
+                    onSelect: function (item) {
+                        thisB.emit('select', {
+                            item: cleanMenuItemProperty(item),
+                            type: 'select',
+                            target: thisB
+                        });
+                    }
+                });
+            }
+        }
+        else if (this._menuHolder) {
+            this._menuHolder.remove();
+            this._menuHolder = null;
+        }
+    },
+    get: function () {
+        return this._items;
     }
 };
 
