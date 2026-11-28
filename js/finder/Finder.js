@@ -36,8 +36,18 @@ import Snackbar from "../Snackbar";
 import PathMenu from "../PathMenu";
 import RibbonSplitButton from "../RibbonSplitButton";
 import IconButton from "../IconButton";
+import LangSys from "absol/src/HTML5/LanguageSystem";
+import "../MutiLanguageExt";
+import TextMeasure from "../TextMeasure";
+import { FinderFileSystem, StatFieldDefinitions } from "./FinderAbstraction";
+
 
 var isMobile = BrowserDetector.isMobile;
+
+var EV_CONTENT_CHANGED = 'contentchanged';
+var EV_LAYOUT_CHANGED = 'layoutchanged';
+var EV_SIZE_CHANGED = 'sizechanged';
+
 
 /**
  * Root path is empty string, root/html means /html
@@ -48,16 +58,17 @@ var isMobile = BrowserDetector.isMobile;
  */
 function Finder() {
     if (isMobile) this.addClass('as-mobile');
-    // if (BrowserDetector.isMobile) alert("Chưa hỗ trợ điện thoại!");
+    this.lcEmitter = new EventEmitter();
 
     this.$attachhook = _('attachhook').addTo(this);
     this.$attachhook.requestUpdateSize = () => {
-        this.layoutCtn.update();
-        this.navCtrl.notifyVisibleContentItems();
+        this.lcEmitter.emit(EV_SIZE_CHANGED);
+
     };
     this.$attachhook.once('attached', () => {
         ResizeSystem.add(this.$attachhook);
-        this.layoutCtn.update();
+        this.contentCtrl.updateDetailsHeader();
+        this.layoutCtrl.update();
         this.navCtrl.onStart();
         this.navCtrl.notifyVisibleContentItems();
         ContextCaptor.auto();
@@ -72,7 +83,7 @@ function Finder() {
 
     this.$searchCtn = $('.as-finder-search-ctn', this);
 
-
+    this.$detailsHeader = $('.as-finder-details-header', this);
     this.$contentCtn = $('.as-finder-content-ctn', this);
     this.$content = $('.as-finder-content', this);
     this.$body = $('.as-finder-body', this);
@@ -81,13 +92,14 @@ function Finder() {
     this.$commandButtons = $$('.as-finder-nav-header button', this)
         .concat($$(FlexiconButton.tag, this.$actionBar))
         .concat($$(RibbonSplitButton.tag, this.$actionBar))
+        .concat($$(IconButton.tag, this.$actionBar))
         .concat($$(IconButton.tag, this.$addressBar))
         .concat($$('.as-finder-search-footer button', this))
         .concat($$('.as-finder-search-header button', this))
         .reduce((ac, cr) => {
             var name = cr.attr('name');
             ac[name] = cr;
-            if (cr.items) {//ribbon button
+            if (cr.isSupportedEvent('select')) {//ribbon button
                 cr.on('select', (event) => {
                     this.execCommand(name, event.item.value, event.item);
                 });
@@ -111,7 +123,7 @@ function Finder() {
     this.$pathMenu = $(PathMenu.tag, this);
 
     this.fileSystem = new AbsolFileSystem();
-    this.layoutCtn = new LayoutController(this);
+    this.layoutCtrl = new LayoutController(this);
     this.navCtrl = new NavigatorController(this);
     this.selectCtrl = isMobile ? new MobileSelectController(this) : new SelectController(this);
     this.uploadCtrl = new UploadController(this);
@@ -119,6 +131,20 @@ function Finder() {
     this.folderDialog = new FolderDialog(this);
     this.searchCtrl = new SearchController(this);
     this.resizeCtrl = new ResizeController(this);
+    this.contentCtrl = new ContentController(this);
+
+    this.lcEmitter.on(EV_SIZE_CHANGED, () => {
+        this.layoutCtrl.update();
+        this.navCtrl.notifyVisibleContentItems();
+    });
+
+    this.lcEmitter.on(EV_LAYOUT_CHANGED, () => {
+
+    });
+    this.lcEmitter.on(EV_CONTENT_CHANGED, () => {
+        this.navCtrl.notifyVisibleContentItems();
+        this.layoutCtrl.updateDetailsHeader();
+    });
 
     /***
      * @type {string}
@@ -166,7 +192,7 @@ Finder.render = function () {
                                     {
                                         tag: RibbonButton,
                                         props: {
-                                            text: "Finder"
+                                            text: LangSys.getText('txt_finder')
                                         }
                                     },
                                     {
@@ -174,7 +200,7 @@ Finder.render = function () {
                                         child: [{
                                             tag: 'button',
                                             class: 'as-transparent-button',
-                                            attr: { title: "Close Navigator", name: 'nav_toggle' },
+                                            attr: { title: LangSys.getText('txt_close_navigator'), name: 'nav_toggle' },
                                             child: 'span.mdi.mdi-menu-open'
                                         }]
                                     },
@@ -184,14 +210,20 @@ Finder.render = function () {
                                             {
                                                 tag: 'button',
                                                 class: 'as-transparent-button',
-                                                attr: { title: "Expand All", name: 'nav_expand_all' },
+                                                attr: {
+                                                    title: LangSys.getText('txt_expand_all'),
+                                                    name: 'nav_expand_all'
+                                                },
 
                                                 child: 'span.mdi.mdi-arrow-expand-vertical',
                                             },
                                             {
                                                 tag: 'button',
                                                 class: 'as-transparent-button',
-                                                attr: { title: "Collapse All", name: 'nav_collapse_all' },
+                                                attr: {
+                                                    title: LangSys.getText('txt_collapse_all'),
+                                                    name: 'nav_collapse_all'
+                                                },
                                                 child: 'span.mdi.mdi-arrow-collapse-vertical'
                                             }
                                         ]
@@ -210,7 +242,6 @@ Finder.render = function () {
                     },
                     {
                         tag: DropZone.tag,
-                        attr: { 'data-view-as': 'list' },
                         class: ['as-finder-body'],
                         child: [
                             {
@@ -224,6 +255,7 @@ Finder.render = function () {
                                                 style: { size: 'regular', variant: 'neutral' },
                                                 attr: {
                                                     name: 'historyBack',
+                                                    title: LangSys.getText('txt_back')
                                                 },
                                                 props: { icon: 'span.mdi.mdi-chevron-left' }
                                             },
@@ -232,6 +264,7 @@ Finder.render = function () {
                                                 style: { size: 'regular', variant: 'neutral' },
                                                 attr: {
                                                     name: 'historyForward',
+                                                    title: LangSys.getText('txt_forward')
                                                 },
                                                 props: { icon: 'span.mdi.mdi-chevron-right' }
                                             }
@@ -242,6 +275,7 @@ Finder.render = function () {
                                         style: { size: 'regular', variant: 'neutral' },
                                         attr: {
                                             name: 'reload',
+                                            title: LangSys.getText('txt_reload')
                                         },
                                         props: { icon: 'span.mdi.mdi-reload' }
                                     },
@@ -270,13 +304,19 @@ Finder.render = function () {
                                             {
                                                 tag: 'button',
                                                 style: { display: 'none' }, // todo
-                                                attr: { title: 'Open Navigator', name: 'nav_toggle' },
+                                                attr: {
+                                                    title: LangSys.getText('txt_open_navigator'),
+                                                    name: 'nav_toggle'
+                                                },
                                                 class: 'as-transparent-button',
                                                 child: ['span.mdi.mdi-menu']
                                             },
                                             {
                                                 tag: RibbonSplitButton,
-                                                attr: { title: 'View As', name: 'content_view_as' },
+                                                attr: {
+                                                    title: LangSys.getText('txt_view_as'),
+                                                    name: 'content_view_as'
+                                                },
                                                 style: { variant: 'light', size: 'regular' },
                                                 props: {
                                                     // text: 'List',
@@ -284,61 +324,57 @@ Finder.render = function () {
                                                     items: [
                                                         {
                                                             icon: 'span.mdi.mdi-format-list-bulleted-square',
-                                                            text: 'Detail',
-                                                            value: 'detail',
+                                                            text: LangSys.getText('txt_details'),
+                                                            value: 'details',
                                                         },
                                                         {
                                                             icon: 'span.mdi.mdi-format-columns',
-                                                            text: 'List',
-                                                            value: 'list',
+                                                            text: LangSys.getText('txt_list'),
+                                                            value: 'list_item',
 
                                                         },
                                                         {
-                                                            text: 'Medium Icons',
+                                                            text: LangSys.getText('txt_medium_icons'),
                                                             icon: 'span.mdi.mdi-grid',
-                                                            value: 'content'
+                                                            value: 'medium_icon'
                                                         },
                                                         {
-                                                            text: 'Lage Icons',
+                                                            text: LangSys.getText('txt_large_icons'),
                                                             icon: 'span.mdi.mdi-image-outline',
-                                                            value: 'lage_icons'
+                                                            value: 'large_icon'
                                                         }
                                                     ]
                                                 },
                                             },
                                             {
                                                 tag: IconButton,
-                                                attr: { title: 'Sort', name: 'content_sort_by' },
+                                                attr: { title: LangSys.getText('txt_sort'), name: 'content_sort_by' },
                                                 style: {
                                                     size: 'regular',
                                                     variant: 'light'
                                                 },
                                                 props: {
                                                     icon: 'span.mdi.mdi-sort',
-                                                    menuAnchor: [2, 5, 3, 4],
-                                                    items: [
-                                                        { text: 'Name', value: 'name', icon: 'span.mdi.mdi-check' },
-                                                        { text: 'Size', value: 'size' },
-                                                        { text: 'File Type', value: 'file_type' },
-                                                        { text: 'Modified Date', value: 'modified_date' },
-                                                        { text: 'Created Date', value: 'created_date' },
-                                                        { text: 'Last Accessed', value: 'last_accessed' },
-                                                        { text: 'Privilege', value: 'privilege' },
-                                                        { text: 'Owner', value: 'owner' },
-                                                        { text: 'Group', value: 'group' },
-                                                        '-------',
-                                                        {
-                                                            text: 'Ascending',
-                                                            value: 'ascending',
-                                                            icon: 'span.mdi.mdi-check'
-                                                        },
-                                                        { text: 'Descending', value: 'descending' }
-                                                    ]
+                                                    menuAnchor: [2, 5, 3, 4]
                                                 }
                                             }
                                         ]
                                     }
 
+                                ]
+                            },
+                            {
+                                class: 'as-finder-details-header',
+                                child: [
+                                    {
+                                        child: { text: LangSys.getText('txt_name') }
+                                    },
+                                    {
+                                        child: { text: LangSys.getText('txt_size') }
+                                    },
+                                    {
+                                        child: { text: LangSys.getText('txt_mtime') }
+                                    }
                                 ]
                             },
                             {
@@ -359,7 +395,7 @@ Finder.render = function () {
                                         child: 'span.mdi.mdi-cloud-upload-outline'
                                     },
                                     {
-                                        child: { text: 'Thả file vào đây để tải lên' }
+                                        child: { text: LangSys.getText('txt_drop_files_to_upload') }
                                     }
                                 ]
 
@@ -379,7 +415,7 @@ Finder.render = function () {
                         child: [{
                             tag: 'button',
                             class: 'as-transparent-button',
-                            attr: { title: "Close Navigator", name: 'nav_toggle' },
+                            attr: { title: LangSys.getText('txt_close_navigator'), name: 'nav_toggle' },
                             child: 'span.mdi.mdi-menu-open'
                         }]
                     },
@@ -393,21 +429,25 @@ Finder.render = function () {
                             {
                                 class: 'as-finder-search-field',
                                 child: [
-                                    { child: { text: 'Kiểu' } },
+                                    { child: { text: LangSys.getText('txt_type') } },
                                     {
                                         child: {
                                             tag: 'selectmenu',
                                             class: 'as-finder-search-type-select',
                                             props: {
                                                 items: [
-                                                    { text: 'Tất cả', value: 'all', icon: 'span.mdi.mdi-asterisk' },
                                                     {
-                                                        text: 'Hình ảnh',
+                                                        text: LangSys.getText('txt_all'),
+                                                        value: 'all',
+                                                        icon: 'span.mdi.mdi-asterisk'
+                                                    },
+                                                    {
+                                                        text: LangSys.getText('txt_images'),
                                                         value: 'image',
                                                         icon: 'span.mdi.mdi-image-outline'
                                                     },
                                                     {
-                                                        text: 'Tài liệu',
+                                                        text: LangSys.getText('txt_documents'),
                                                         value: 'document',
                                                         icon: 'span.mdi.mdi-file-document'
                                                     }
@@ -424,14 +464,14 @@ Finder.render = function () {
                                         tag: FlexiconButton.tag,
                                         attr: { name: 'start_search' },
                                         props: {
-                                            text: 'OK'
+                                            text: LangSys.getText('txt_ok')
                                         }
                                     },
                                     {
                                         tag: FlexiconButton.tag,
                                         attr: { name: 'cancel_search' },
                                         props: {
-                                            text: 'Hủy'
+                                            text: LangSys.getText('txt_cancel')
                                         }
                                     }
                                 ]
@@ -539,7 +579,7 @@ Finder.prototype.commands = FinderCommands;
 
 
 FinderCommands.upload = {
-    text: 'Tải lên',
+    text: LangSys.getText('txt_upload'),
     icon: 'span.mdi.mdi-upload-outline',
     variant: 'primary',
     match: function (fileElt) {
@@ -558,7 +598,7 @@ FinderCommands.upload = {
 };
 
 FinderCommands.upload_to_folder = {
-    text: 'Tải lên',
+    text: LangSys.getText('txt_upload'),
     icon: 'span.mdi.mdi-upload-outline',
     match: function (treElt) {
         return treElt && treElt.stat && treElt.stat.writable;
@@ -578,7 +618,7 @@ FinderCommands.upload_to_folder = {
 
 FinderCommands.delete = {
     icon: 'span.mdi.mdi-delete-outline',
-    text: 'Xóa',
+    text: LangSys.getText('txt_delete'),
     variant: 'danger',
     /***
      * @this Finder
@@ -630,20 +670,25 @@ FinderCommands.delete = {
             child: {
                 tag: MessageDialog.tag,
                 props: {
-                    dialogTitle: 'Xóa file',
+                    dialogTitle: LangSys.getText('txt_delete_files'),
                     dialogActions: [
-                        { name: "ok", text: "OK" },
-                        { name: 'cancel', text: 'Hủy' }
+                        { name: "ok", text: LangSys.getText('txt_ok') },
+                        { name: 'cancel', text: LangSys.getText('txt_cancel') }
                     ]
                 },
-                child: [{ child: { tag: 'span', child: { text: "Xác nhận xóa những file dưới đây: " } } }, contentElt],
+                child: [{
+                    child: {
+                        tag: 'span',
+                        child: { text: LangSys.getText('txt_confirm_delete_files') }
+                    }
+                }, contentElt],
                 on: {
                     action: (event, sender) => {
                         var promises;
                         var errors = [];
                         if (event.action.name === 'ok') {
                             sender.$actionBtns[0].disabled = true;
-                            sender.$actionBtns[0].text = "Đang tiến hành xóa..";
+                            sender.$actionBtns[0].text = LangSys.getText('txt_deleting');
                             sender.$actionBtns[1].disabled = true;
                             promises = paths.map((path, i) => {
                                 return this.fileSystem.unlink(path).then(() => {
@@ -669,7 +714,7 @@ FinderCommands.delete = {
                                     });
                                     if (commands.reload) this.execCommand('reload');
                                     sender.$actionBtns[1].disabled = false;
-                                    sender.$actionBtns[0].text = "Hoàn thành";
+                                    sender.$actionBtns[0].text = LangSys.getText('txt_completed');
                                 }
                                 else {
                                     this.navCtrl.reload(this.path, true).then(() => modal.remove());
@@ -690,8 +735,9 @@ FinderCommands.delete = {
 
 FinderCommands.view = {
     icon: 'span.mdi.mdi-eye-outline',
-    text: 'Xem',
+    text: LangSys.getText('txt_view'),
     match: function (fileElt) {
+        if (arguments.length === 0) return this.selectCtrl.$selectedItems.length;
         return !!fileElt;
     },
     /***
@@ -700,6 +746,7 @@ FinderCommands.view = {
     exec: function () {
         var elt = this.selectCtrl.$selectedItems[0];
         if (!elt) return;
+        console.log(elt.stat);
         if (elt.stat.isDirectory) {
             this.navCtrl.viewDir(elt.stat.path);
             return;
@@ -809,7 +856,7 @@ FinderCommands.view = {
 
 FinderCommands.download = {
     icon: 'span.mdi.mdi-download-outline',
-    text: 'Tải về',
+    text: LangSys.getText('txt_download'),
     match: function (elt) {
         return elt && this.selectCtrl.$selectedItems.length > 0
             && this.selectCtrl.$selectedItems.every(elt => elt.stat && !elt.stat.isDirectory);
@@ -833,7 +880,7 @@ FinderCommands.download = {
 
 FinderCommands.copy_url = {
     icon: 'span.mdi.mdi-link-variant',
-    text: 'Sao chép liên kết',
+    text: LangSys.getText('txt_copy_link'),
     match: function (elt) {
         return elt && this.selectCtrl.$selectedItems.length === 1
             && this.selectCtrl.$selectedItems.every(elt => elt.stat && !elt.stat.isDirectory);
@@ -847,7 +894,7 @@ FinderCommands.copy_url = {
             var url = elt.stat.url;
             if (!url) return;
             copyText(url).then(() => {
-                Snackbar.show('Đã sao chép liên kết vào bộ nhớ tạm');
+                Snackbar.show(LangSys.getText('txt_link_copied_to_clipboard'));
             });
         });
     }
@@ -856,7 +903,7 @@ FinderCommands.copy_url = {
 
 FinderCommands.rename = {
     icon: 'span.mdi.mdi-rename',
-    text: 'Đổi tên',
+    text: LangSys.getText('txt_rename'),
     /***
      * @this Finder
      */
@@ -929,17 +976,17 @@ FinderCommands.rename = {
 
 FinderCommands.copy = {
     icon: 'span.mdi.mdi-content-copy',
-    text: 'Sao chép',
+    text: LangSys.getText('txt_copy'),
     exec: function () {
 
     }
 };
 
 FinderCommands.move = {
-    text: 'Di chuyển',
+    text: LangSys.getText('txt_move'),
     icon: 'span.mdi.mdi-file-move-outline',
     match: function (fileElt) {
-        if (arguments.length === 0) {
+        if (arguments.length === 0 && this.selectCtrl.$selectedItems.length) {
             return this.selectCtrl.$selectedItems.every(elt => elt.stat.writable);
         }
 
@@ -954,7 +1001,7 @@ FinderCommands.move = {
         var names = itemElements.map(elt => elt.fileName);
         if (names.length === 0) return;
         var currentFolderPath = this.path;
-        this.folderDialog.open(currentFolderPath, false, (newFolderPath, stat) => newFolderPath !== currentFolderPath && stat.writable, 'Di chuyển file').then(newFolderPath => {
+        this.folderDialog.open(currentFolderPath, false, (newFolderPath, stat) => newFolderPath !== currentFolderPath && stat.writable, LangSys.getText('txt_move_files')).then(newFolderPath => {
             if (!newFolderPath) return;
             if (newFolderPath === currentFolderPath) return;
             var contentElt = _({
@@ -994,16 +1041,16 @@ FinderCommands.move = {
                 child: {
                     tag: MessageDialog.tag,
                     props: {
-                        dialogTitle: 'Di chuyển file',
+                        dialogTitle: LangSys.getText('txt_move_files'),
                         dialogActions: [{
                             name: 'close',
-                            text: 'Đóng'
+                            text: LangSys.getText('txt_close')
                         }]
                     },
                     child: [{
                         child: {
                             tag: 'span',
-                            child: { text: "Danh sách đang di chuyển: " }
+                            child: { text: LangSys.getText('txt_files_being_moved') }
                         }
                     }, contentElt],
                     on: {
@@ -1049,7 +1096,7 @@ FinderCommands.move = {
 
 
 FinderCommands.move_dir = {
-    text: 'Di chuyển',
+    text: LangSys.getText('txt_move'),
     icon: 'span.mdi.mdi-folder-arrow-right-outline',
     match: function (expElt) {
         return expElt && expElt.stat && expElt.stat.writable && !expElt.stat.isVirtual;
@@ -1062,7 +1109,7 @@ FinderCommands.move_dir = {
         var currentFolderPath = path.split('/');
         var name = currentFolderPath.pop();
         currentFolderPath = currentFolderPath.join('/');
-        this.folderDialog.open(currentFolderPath, true, newPath => !newPath.startsWith(path), 'Di chuyển thư mục').then(newFolderPath => {
+        this.folderDialog.open(currentFolderPath, true, newPath => !newPath.startsWith(path), LangSys.getText('txt_move_folder')).then(newFolderPath => {
             if (!newFolderPath) return;
             return this.fileSystem.move(path, newFolderPath + '/' + name).then(() => {
                 this.path = newFolderPath + '/' + name;
@@ -1076,7 +1123,7 @@ FinderCommands.move_dir = {
 
 
 FinderCommands.rmdir = {
-    text: 'Xóa',
+    text: LangSys.getText('txt_delete'),
     icon: 'span.mdi.mdi-delete-outline',
     /***
      * @this Finder
@@ -1094,7 +1141,7 @@ FinderCommands.rmdir = {
 
 
 FinderCommands.select_all = {
-    text: 'Chọn tất cả',
+    text: LangSys.getText('txt_select_all'),
     icon: 'span.mdi.mdi-select-all',
     match: function (fileElt) {
         return !fileElt;
@@ -1126,6 +1173,18 @@ FinderCommands.nav_collapse_all = {
 };
 
 
+FinderCommands.historyBack = {
+    exec: function () {
+        return this.navCtrl.historyBack();
+    }
+};
+
+FinderCommands.historyForward = {
+    exec: function () {
+        return this.navCtrl.historyNext();
+    }
+};
+
 FinderCommands.reload = {
     /***
      * @this Finder
@@ -1144,13 +1203,23 @@ FinderCommands.content_view_as = {
      * @this Finder
      */
     exec: function (value, item) {
-        console.log('content_view_as', value, item);
-        this.$commandButtons['content_view_as'].text = item.text;
-        this.$commandButtons['content_view_as'].icon = item.icon;
-        this.$body.attr('data-view-as', value);
-
+        this.navCtrl.itemViewAs = value;
     }
 };
+
+FinderCommands.content_sort_by = {
+    /***
+     * @this Finder
+     */
+    exec: function (value, item) {
+        console.log(arguments)
+        if (!item) return;
+        var sortOrder = this.contentCtrl.sortOrder;
+        sortOrder.field = item.field || sortOrder.field;
+        sortOrder.direction = item.direction || sortOrder.direction;
+        this.contentCtrl.sortOrder = sortOrder;
+    }
+}
 
 FinderCommands.switch_to_search = {
     /***
@@ -1194,6 +1263,217 @@ FinderCommands.nav_toggle = {
 };
 
 
+/**
+ * @typedef {Object} ContentSortOrder
+ * @property {string} field
+ * @property {'asc'|'desc'} direction
+ */
+
+/**
+ * @param {Finder} elt
+ * @constructor
+ */
+function ContentController(elt) {
+    this.elt = elt;
+    this.$headerFields = [];
+    elt.$commandButtons['content_sort_by'].items = this.getSortMenuItems.bind(this);
+
+}
+
+ContentController.prototype.updateSortIcon = function () {
+    var sortOrder = this.sortOrder;
+    if (!this.$sortIcon) {
+        this.$sortIcon = _('span.mdi');
+    }
+    this.$sortIcon.addClass('mdi-chevron-' + (sortOrder.direction === 'asc' ? 'up' : 'down'))
+        .removeClass('mdi-chevron-' + (sortOrder.direction === 'asc' ? 'down' : 'up'));
+    var ctn = this.$headerFields.find(elt => elt.attr('name') === sortOrder.field);
+    if (ctn) {
+        ctn.addChild(this.$sortIcon);
+    }
+};
+
+ContentController.prototype.updateDetailsHeader = function () {
+    var fs = this.elt.fileSystem;
+    var fields = fs.supportedStatFields.filter(field => StatFieldDefinitions[field].viewable);
+    this.elt.$detailsHeader.clearChild();
+    this.$headerFields = fields.map(field => {
+        return _({
+            tag: 'div',
+            attr: {
+                name: field
+            },
+            child: [
+                {
+                    tag: 'span',
+                    child: {
+                        text: LangSys.getText(StatFieldDefinitions[field].label)
+                    }
+                }
+            ],
+            on: {
+                click: () => {
+                    var sortOder = this.sortOrder;
+                    if (sortOder.field === field) {
+                        sortOder.direction = sortOder.direction === 'asc' ? 'desc' : 'asc';
+                    }
+                    else {
+                        sortOder.field = field;
+                        sortOder.direction = 'asc';
+                    }
+                    this.sortOrder = sortOder;
+                }
+            }
+        });
+    });
+    this.elt.$detailsHeader.addChild(this.$headerFields);
+    this.updateSortIcon();
+};
+
+/**
+ * @param {Object} stat
+ */
+ContentController.prototype.pushItem = function (stat) {
+    var elt = _({
+        tag: FileThumbnail.tag,
+        extendEvent: ['visible'],
+        attr: {
+            title: stat.displayName || stat.name
+        },
+        props: {
+            isDirectory: stat.isDirectory,
+            value: stat.url,
+            fileName: stat.displayName || stat.name,
+            stat: stat,
+            displayMode: this.elt.navCtrl.itemViewAs,
+            externalFields: ['size', 'mtime']
+        },
+        on: {
+            visible: () => {
+                var mineType = ext2MineType[elt.fileType];
+                if (mineType && mineType.startsWith('image/')) {
+                    elt.thumbnail = stat.url;
+                }
+            },
+            dblclick: () => {
+                var prevented = false;
+                var event;
+                if (!stat.isDirectory) {
+                    event = {
+                        fileElt: elt,
+                        stat: stat,
+                        preventDefault: () => {
+                            prevented = true;
+                        }
+                    };
+                    this.elt.emit('dblclickfile', event);
+                }
+                if (!prevented)
+                    this.elt.execCommand('view');
+
+            }
+        }
+    });
+    var widths = elt.getDetailWidths();
+    this.elt.$content.addChild(elt);
+};
+
+ContentController.prototype.sort = function () {
+    function toComparable(x) {
+        if (x === null || x === undefined) return 0;
+        if (!x) return 0;
+        if (x === true) return 1;
+        if (typeof x === 'string') return nonAccentVietnamese(x.toLowerCase());
+        if (x.getTime) return x.getTime();
+        return x;
+    }
+
+    function cmp(a, b) {
+        if ((typeof a) !== (typeof b)) {
+            a = a + '';
+            b = b + '';
+        }
+        if (a < b) return -1;
+        if (a > b) return 1;
+        return 0;
+    }
+
+
+    function getValue(elt) {
+        var info = Object.assign({}, elt._valueInfo, elt.stat);
+        return info[field] || info[StatFieldDefinitions[field].fallbackField];
+    }
+
+    var childNodes = Array.prototype.slice.call(this.elt.$content.childNodes);
+    var field = this.sortOrder.field;
+    var holders = childNodes.map(elt => {
+        return {
+            elt: elt,
+            value: toComparable(getValue(elt))
+        }
+    });
+    var sign = this.sortOrder.direction === 'asc' ? 1 : -1;
+    holders.sort((a, b) => cmp(a.value, b.value) * sign);
+    var orderChanged = false;
+    for (var i = 0; i < holders.length - 1; i++) {
+        if (childNodes[i] !== holders[i].elt) {
+            orderChanged = true;
+            break;
+        }
+    }
+
+    if (orderChanged) {
+        childNodes.forEach(elt => elt.remove());
+        holders.forEach(holder => this.elt.$content.appendChild(holder.elt));
+    }
+
+};
+
+ContentController.prototype.getSortMenuItems = function () {
+    var sortOrder = this.sortOrder;
+    var fields = this.elt.fileSystem.supportedStatFields.filter(field => StatFieldDefinitions[field].viewable);
+
+    var items = fields.map(field => {
+        return {
+            text: LangSys.getText(StatFieldDefinitions[field].label),
+            field: field,
+            icon: sortOrder.field === field ? 'span.mdi.mdi-check' : ''
+        };
+    });
+    items.push(
+        '-------',
+        {
+            text: LangSys.getText('txt_ascending'),
+            direction: 'asc',
+            icon: sortOrder.direction === 'asc' ? 'span.mdi.mdi-check' : ''
+        },
+        {
+            text: LangSys.getText('txt_descending'),
+            direction: 'desc',
+            icon: sortOrder.direction === 'desc' ? 'span.mdi.mdi-check' : ''
+        }
+    );
+
+    return items;
+
+};
+
+
+/**
+ * @member {ContentSortOrder|null} ContentController#sortOrder
+ */
+Object.defineProperty(ContentController.prototype, 'sortOrder', {
+    set: function (value) {
+        this._sortOrder = value;
+        this.updateSortIcon();
+        this.sort();
+    },
+    get: function () {
+        return this._sortOrder || { field: 'displayName', direction: 'asc' };
+    }
+});
+
+
 /***
  *
  * @param {Finder} elt
@@ -1224,31 +1504,59 @@ LayoutController.prototype.updateActionButtonSize = function () {
     this.update();
 };
 
+LayoutController.prototype.updateDetailsHeader = function () {
+    var headerElt = this.elt.$detailsHeader;
+    var contentElt = this.elt.$content;
+    var contentBound = contentElt.getBoundingClientRect();
+    headerElt.addStyle('width', contentBound.width + 'px');
+    var widths = Array.prototype.map.call(headerElt.childNodes, nd => {
+        return Math.ceil(TextMeasure.measureWidth(nd.innerText, TextMeasure.FONT_ROBOTO, 14) + 30);
+    });
+    widths = Array.prototype.reduce.call(contentElt.childNodes, (ac, nd) => {
+        var row = nd.getDetailWidths();
+        for (var i = 0; i < row.length; i++)
+            ac[i] = Math.max(ac[i], row[i]);
+        return ac;
+    }, widths);
+
+    var gt = widths.map(c => c + 8 + 'px');
+    gt[0] = '1fr';
+    gt.unshift('24px');
+    gt = gt.join(' ');
+    this.elt.$body.addStyle('--details-template-columns', gt);
+
+
+};
+
+LayoutController.prototype.updateLayoutType = function () {
+
+};
+
 LayoutController.prototype.update = function () {
+    this.updateLayoutType();
+    this.updateDetailsHeader();
     var bound = this.elt.getBoundingClientRect();
-    if (bound.width < 500) {
-        if (!this.elt.hasClass('as-mini-layout'))
-            this.elt.addClass('as-mini-layout');
-    }
-    else {
-        if (this.elt.hasClass('as-mini-layout')) {
-            this.elt.removeClass('as-mini-layout');
-            this.elt.removeClass('as-nav-open');
-        }
-    }
-    if (this.elt.hasClass('as-action-button-minimized')) {
-        if (this.actionButtonWidth <= bound.width) {
-            this.elt.removeClass('as-action-button-minimized');
-        }
-    }
-    else {
-        if (this.actionButtonWidth > bound.width) {
-            this.elt.addClass('as-action-button-minimized');
-        }
-    }
-    var bodyBound = this.elt.$body.getBoundingClientRect();
-    var col = Math.floor(bodyBound.width / 300) || 1;
-    this.elt.$body.addStyle('--col', col + '');
+    // if (bound.width < 500) {
+    //     if (!this.elt.hasClass('as-mini-layout'))
+    //         this.elt.addClass('as-mini-layout');
+    // }
+    // else {
+    //     if (this.elt.hasClass('as-mini-layout')) {
+    //         this.elt.removeClass('as-mini-layout');
+    //         this.elt.removeClass('as-nav-open');
+    //     }
+    // }
+    // if (this.elt.hasClass('as-action-button-minimized')) {
+    //     if (this.actionButtonWidth <= bound.width) {
+    //         this.elt.removeClass('as-action-button-minimized');
+    //     }
+    // }
+    // else {
+    //     if (this.actionButtonWidth > bound.width) {
+    //         this.elt.addClass('as-action-button-minimized');
+    //     }
+    // }
+    this.updateDetailsHeader();
 };
 
 LayoutController.prototype.ev_click = function (event) {
@@ -1284,6 +1592,7 @@ function CommandController(elt) {
     this.$contentCtn.defineEvent('contextmenu').on('contextmenu', this.ev_contentContextMenu);
 
     this.updateButtons();
+    this.elt.on('selectedchange', this.updateCommandStates.bind(this));
 }
 
 CommandController.prototype.updateButtons = function () {
@@ -1327,7 +1636,7 @@ CommandController.prototype.updateButtons = function () {
     this.$tinyActionCtn.addChild(buttons);
 
 
-    this.elt.layoutCtn.requestUpdateActionButtonSize();
+    this.elt.layoutCtrl.requestUpdateActionButtonSize();
 };
 
 
@@ -1392,7 +1701,7 @@ CommandController.prototype.addButton = function (name, bf) {
     }), smallBfElt);
 
 
-    this.elt.layoutCtn.requestUpdateActionButtonSize();
+    this.elt.layoutCtrl.requestUpdateActionButtonSize();
 };
 
 /****
@@ -1486,6 +1795,24 @@ CommandController.prototype.ev_contentContextMenu = function (event) {
             this.execCommand(cmd, fileElt);
         });
     }
+};
+
+CommandController.prototype.updateCommandStates = function () {
+    Array.prototype.forEach.call(this.$normalActionCtn.childNodes, button => {
+        var desc;
+        var commandName = button.getAttribute('name');
+        desc = this.commands[commandName];
+        if (!desc) return;
+        if (typeof desc.match === "function") {
+            if (desc.match.call(this.elt)) {
+                button.removeStyle('display');
+            }
+            else {
+                button.addStyle('display', 'none');
+
+            }
+        }
+    });
 };
 
 
@@ -1609,7 +1936,7 @@ SelectController.prototype.ev_dragEnd = function () {
     this.$selectArea.remove();
     this.elt.removeClass('as-dragging');
     this._updateCount();
-    this.elt.layoutCtn.update();
+    this.elt.layoutCtrl.update();
     this.elt.emit('selectedchange');
 };
 
@@ -1622,7 +1949,6 @@ SelectController.prototype._updateCount = function () {
 
 SelectController.prototype.ev_click = function (event) {
     event = event.originalEvent || event.originEvent || event;
-
     var c = event.target;
     var itemElt;
     while (c && !itemElt) {
@@ -1643,7 +1969,7 @@ SelectController.prototype.ev_click = function (event) {
     else if (isMouseRight(event)) {
 
     }
-    else if (!event.ctrlKey && !event.shiftKey) {
+    else if (!event.ctrlKey && !event.shiftKey && !event.metaKey) {
         while (this.$selectedItems.length > 0) {
             this.$selectedItems.pop().checked = false;
         }
@@ -1668,7 +1994,7 @@ SelectController.prototype.ev_click = function (event) {
             }
         }
     }
-    else if (event.ctrlKey) {
+    else if (event.ctrlKey || event.metaKey) {
         if (itemElt) {
             currentIdx = this.$selectedItems.indexOf(itemElt);
             if (currentIdx >= 0) {
@@ -1683,7 +2009,7 @@ SelectController.prototype.ev_click = function (event) {
     }
 
     this._updateCount();
-    this.elt.layoutCtn.update();
+    this.elt.layoutCtrl.update();
     this.elt.emit('selectedchange');
 };
 
@@ -1772,7 +2098,7 @@ UploadController.prototype.upload = function (files) {
         child: {
             tag: MessageDialog.tag,
             props: {
-                dialogTitle: 'Tải lên',
+                dialogTitle: LangSys.getText('txt_upload'),
             },
             child: contentElt
         }
@@ -1799,7 +2125,7 @@ UploadController.prototype.upload = function (files) {
                     fileFullName = fileName
                 }
             }
-            return this.elt.fileSystem.writeFile(this.elt.path + '/' + fileFullName, file, done => {
+            return this.elt.writeFile(this.elt.path + '/' + fileFullName, file, done => {
                 var textBound = percentText.getBoundingClientRect();
                 var ctnBound = contentElt.getBoundingClientRect();
                 if (textBound.bottom > ctnBound.bottom) {
@@ -1848,10 +2174,10 @@ FolderDialog.prototype._init = function () {
         child: {
             tag: MessageDialog.tag,
             props: {
-                dialogTitle: 'Duyệt thư mục',
+                dialogTitle: LangSys.getText('txt_browse_folders'),
                 dialogActions: [
-                    { name: 'ok', text: 'OK' },
-                    { name: 'cancel', text: 'Hủy' }
+                    { name: 'ok', text: LangSys.getText('txt_ok') },
+                    { name: 'cancel', text: LangSys.getText('txt_cancel') }
                 ]
             },
             child: [
@@ -1861,7 +2187,7 @@ FolderDialog.prototype._init = function () {
                         {
                             class: 'as-finder-folder-dialog-selected-ctn',
                             child: [
-                                { tag: 'span', child: { text: 'Đã chọn thư mục: ' } },
+                                { tag: 'span', child: { text: LangSys.getText('txt_selected_folder') } },
                                 { tag: 'span', child: { text: ' ... ' } }
                             ]
                         },
@@ -1913,7 +2239,7 @@ FolderDialog.prototype.open = function (initPath, showRoot, checkFunc, title) {
     }
 
     this.$dialog.$actionBtns[0].disabled = true;
-    this.$dialog.dialogTitle = title || 'Duyệt';
+    this.$dialog.dialogTitle = title || LangSys.getText('txt_browse');
 
 
     var makeTree = (path, ctnElt, level) => {
@@ -2124,7 +2450,30 @@ function NavigatorController(elt) {
     this.elt.$pathMenu.on('press', this.ev_pressPathMenu);
     this.elt.$pathMenu.on('change', this.ev_changePathMenu);
     this.history = [];
+    this.historyIndex = -1;
+    this.updateHistoryButtons();
+    // this.itemViewAs = 'list_item';//
+    this.itemViewAs = 'details';
+
 }
+
+NavigatorController.prototype.updateHistoryButtons = function () {
+    var buttons = this.elt.$commandButtons;
+    if (buttons.historyBack) buttons.historyBack.disabled = this.historyIndex <= 0;
+    if (buttons.historyForward) buttons.historyForward.disabled = this.historyIndex >= this.history.length - 1;
+};
+
+NavigatorController.prototype.historyBack = function () {
+    if (this.historyIndex <= 0) return;
+    this.historyIndex--;
+    return this.viewDir(this.history[this.historyIndex]);
+};
+
+NavigatorController.prototype.historyNext = function () {
+    if (this.historyIndex >= this.history.length - 1) return;
+    this.historyIndex++;
+    return this.viewDir(this.history[this.historyIndex]);
+};
 
 NavigatorController.prototype.onStart = function () {
     /**
@@ -2244,7 +2593,7 @@ NavigatorController.prototype.updatePathMenu = function () {
             })).then(stats => {
                 nd.items = stats.map(stat => {
                     return {
-                        name: stat.supporteDisplayName || stat.name,
+                        name: stat.displayName || stat.name,
                         icon: 'span.mdi.mdi-folder',
                         path: cPath + '/' + stat.name
                     }
@@ -2264,20 +2613,27 @@ NavigatorController.prototype.updatePathMenu = function () {
 }
 
 NavigatorController.prototype.viewDir = function (path) {
-    if (this.$treeByPath[this.path]) {
-        this.$treeByPath[this.path].active = false;
-        this.$treeByPath[this.path].active = false;
-    }
+    var prevPath = this.path;
     this.path = path;
-    this.$treeByPath[this.path].active = true;
-    var c = this.$treeByPath[this.path].getParent();
+    if (this.history[this.historyIndex] !== path) {
+        this.history.splice(this.historyIndex + 1);
+        this.history.push(path);
+        this.historyIndex = this.history.length - 1;
+    }
+    this.updateHistoryButtons();
+    if (this.$treeByPath[prevPath]) {
+        this.$treeByPath[prevPath].active = false;
+        this.$treeByPath[prevPath].active = false;
+    }
+    this.$treeByPath[path].active = true;
+    var c = this.$treeByPath[path].getParent();
     while (c) {
         if (c.status === 'close') c.status = 'open';
         c = c.getParent && c.getParent();
     }
-    this.loadNode(this.$treeByPath[this.path]);
+    this.loadNode(this.$treeByPath[path]);
 
-    vScrollIntoView(this.$treeByPath[this.path].firstChild);
+    vScrollIntoView(this.$treeByPath[path].firstChild);
 
     this.updatePathMenu();
 
@@ -2292,6 +2648,7 @@ NavigatorController.prototype.viewDir = function (path) {
         else {
             this.elt.removeClass('as-virtual-folder');
         }
+        this.elt.commandCtrl.updateCommandStates();
     })
     this.fileSystem.readDir(path).then(dirs => Promise.all(dirs.map(dir => this.fileSystem.stat(path + '/' + dir))))
         .then(stats => {
@@ -2311,16 +2668,19 @@ NavigatorController.prototype.viewDir = function (path) {
             });
             stats = stats.filter(x => isMatchAccept(this.elt.accept, x));
             this.viewContent(stats);
+            this.elt.commandCtrl.updateCommandStates();
         });
 };
 
 NavigatorController.prototype.viewContent = function (stats) {
     this.clearContent();
     stats.forEach(stat => {
-        this.pushContentItem(stat);
+        this.elt.contentCtrl.pushItem(stat);
 
     });
+    this.elt.contentCtrl.sort();
     this.notifyVisibleContentItems();
+    this.elt.lcEmitter.emit(EV_CONTENT_CHANGED);
 };
 
 NavigatorController.prototype.clearContent = function () {
@@ -2328,50 +2688,9 @@ NavigatorController.prototype.clearContent = function () {
     this.$content.clearChild();
 };
 
-NavigatorController.prototype.pushContentItem = function (stat) {
-    var elt = _({
-        tag: FileThumbnail.tag,
-        extendEvent: ['visible'],
-        attr: {
-            title: stat.displayName || stat.name
-        },
-        props: {
-            isDirectory: stat.isDirectory,
-            value: stat.url,
-            fileName: stat.displayName || stat.name,
-            stat: stat
-        },
-        on: {
-            visible: () => {
-                var mineType = ext2MineType[elt.fileType];
-                if (mineType && mineType.startsWith('image/')) {
-                    elt.thumbnail = stat.url;
-                }
-            },
-            dblclick: () => {
-                var prevented = false;
-                var event;
-                if (!stat.isDirectory) {
-                    event = {
-                        fileElt: elt,
-                        stat: stat,
-                        preventDefault: () => {
-                            prevented = true;
-                        }
-                    };
-                    this.elt.emit('dblclickfile', event);
-                }
-                if (!prevented)
-                    this.elt.execCommand('view');
-
-            }
-        }
-    });
-
-    this.$content.addChild(elt);
-};
-
-
+/**
+ * optimize load thumbnail
+ */
 NavigatorController.prototype.notifyVisibleContentItems = function () {
     var elt;
     var bound = this.$contentCtn.getBoundingClientRect();
@@ -2422,6 +2741,27 @@ NavigatorController.prototype.collapseAll = function () {
 NavigatorController.prototype.ev_contentScroll = function (event) {
     this.notifyVisibleContentItems();
 };
+
+Object.defineProperty(NavigatorController.prototype, 'itemViewAs', {
+    get: function () {
+        return this.elt.$body.attr('data-view-as') || 'list_item';
+    },
+    set: function (value) {
+        var button = this.elt.$commandButtons['content_view_as'];
+        var items = button.items;
+        items.forEach(item => {
+            if (item.value === value) {
+                button.icon = item.icon;
+            }
+        });
+        this.elt.$body.attr('data-view-as', value);
+
+        Array.prototype.forEach.call(this.$content.childNodes, nd => {
+            nd.displayMode = value;
+        });
+    }
+});
+
 
 var fileTextQuery2Regex = text => {
     var code = nonAccentVietnamese(text.toLowerCase())
@@ -2522,7 +2862,7 @@ SearchController.prototype.search = function () {
             }, 5);
         });
         if (isMatched(stat)) {
-            this.elt.navCtrl.pushContentItem(stat);
+            this.elt.contentCtrl.pushItem(stat);
             this.elt.navCtrl.notifyVisibleContentItems();
         }
     };
@@ -2551,59 +2891,6 @@ SearchController.prototype.search = function () {
 
 
 /***
- *
- * @constructor
- */
-export function FinderFileSystem() {
-
-}
-
-FinderFileSystem.prototype.supporteDisplayName = false;
-
-FinderFileSystem.prototype.readDir = function (path) {
-
-};
-
-
-FinderFileSystem.prototype.unlink = function (path) {
-    console.log(path);
-};
-
-FinderFileSystem.prototype.stat = function (path) {
-
-};
-
-FinderFileSystem.prototype.rmdir = function (path) {
-
-};
-
-FinderFileSystem.prototype.mkdir = function (path) {
-
-};
-
-
-FinderFileSystem.prototype.writeFile = function (file, data) {
-
-};
-
-FinderFileSystem.prototype.copy = function () {
-
-};
-
-
-FinderFileSystem.prototype.rename = function (path, name) {
-
-};
-
-FinderFileSystem.prototype.move = function (oldPath, newPath) {
-
-};
-
-FinderFileSystem.prototype.clearCache = function () {
-
-};
-
-/***
  * @extends FinderFileSystem
  * @constructor
  */
@@ -2616,7 +2903,20 @@ function AbsolFileSystem() {
 
 OOP.mixClass(AbsolFileSystem, FinderFileSystem);
 
-AbsolFileSystem.prototype.API_PREFIX = location.href.indexOf('localhost') >= 0 ? 'https://absol.cf' : '';
+AbsolFileSystem.prototype.supportedStatFields = [
+    'name',
+    'displayName',
+    'size',
+    'path',
+    'isDirectory',
+    'mtime',
+    'readable',
+    'writable',
+    'url'
+];
+
+
+AbsolFileSystem.prototype.API_PREFIX = location.href.indexOf('localhost') >= 0 ? 'https://absoljs.dev' : '';
 
 AbsolFileSystem.prototype.clearCache = function () {
     this.cache = { readDir: {}, stats: {} };

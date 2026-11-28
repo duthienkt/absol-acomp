@@ -59,6 +59,8 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+    padding-top: var(--distance-2);
+    padding-bottom: var(--distance-2);
 }
 
 
@@ -162,7 +164,7 @@
     display: grid;
     padding: var(--distance-4);
     grid-template-rows: auto auto 1fr;
-    gap: var(--distance-2);
+    --details-template-columns: auto 1fr auto auto;
 }
 
 .as-finder-content-header {
@@ -173,7 +175,7 @@
 
 }
 
-.as-finder-action-right >*:not(:first-child){
+.as-finder-action-right > *:not(:first-child) {
     margin-left: var(--distance-2);
 }
 
@@ -185,6 +187,60 @@
     line-height: 28px;
     padding-right: 10px;
     display: inline-block;
+}
+
+.as-finder-body[data-view-as="details"] {
+    grid-template-rows: auto auto auto 1fr;
+}
+
+.as-finder-body[data-view-as="details"] .as-finder-details-header {
+    display: grid;
+
+}
+
+.as-finder-details-header {
+    display: none;
+    grid-template-columns: var(--details-template-columns);
+    align-items: center;
+    line-height: 1.8;
+    gap: 6px;
+    padding-left:4px;
+    padding-right: 4px;
+    border-bottom: 1px solid #ddd;
+    height: 2em;
+    box-sizing: border-box;
+}
+
+
+.as-finder-details-header >div {
+    position: relative;
+    height: 2em;
+    cursor: default;
+    user-select: none;
+    display: flex;
+}
+
+.as-finder-details-header >div>span:first-child {
+    flex-grow: 1;
+}
+
+.as-finder-details-header >div[name="displayName"] {
+    grid-column: span 2;
+    padding-left: 24px;
+}
+
+.as-finder-details-header >div:active {
+    background-color: #eee;
+}
+
+.as-finder-details-header >div:not(:last-child)::after {
+    content: "";
+    display: block;
+    position: absolute;
+    right: -3px;
+    top: 0;
+    height: 100%;
+    border-right: 1px solid #ddd;
 }
 
 
@@ -259,17 +315,6 @@
     z-index: 1;
 }
 
-.as-finder-content::before,
-.as-finder-content::after {
-    content: "";
-    display: block;
-}
-
-.as-finder-content .as-file-thumbnail {
-    display: inline-block;
-    margin: 5px;
-}
-
 
 .as-finder-content {
     user-select: none;
@@ -278,14 +323,39 @@
     position: relative;
 }
 
-
-.as-finder:not(.as-writable-folder) .as-finder-header button[name="upload"],
-.as-finder:not(.as-writable-folder) .as-finder-header button[name="delete"],
-.as-finder:not(.as-writable-folder) .as-finder-header button[name="rename"],
-.as-finder:not(.as-writable-folder) .as-finder-header button[name="move"],
-.as-finder.as-disable-create-folder .as-finder-header button[name="new_folder"] {
-    display: none;
+.as-finder-body[data-view-as="list_item"] .as-finder-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+    padding: 4px;
+    align-content: start;
 }
+
+.as-finder-body[data-view-as="medium_icon"] .as-finder-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 24px;
+    align-items: center;
+    justify-items: center;
+    padding: 4px;
+    align-content: start;
+}
+
+.as-finder-body[data-view-as="large_icon"] .as-finder-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 24px;
+    align-items: center;
+    justify-items: center;
+    padding: 4px;
+    align-content: start;
+}
+
+.as-finder-body[data-view-as="details"] .as-finder-content {
+    display: block;
+    padding: 4px;
+}
+
 
 .as-finder-select-area {
     position: fixed;
@@ -482,28 +552,24 @@
     white-space: nowrap;
 }
 
-div[data-view-as="list"] {
-    --col: 1;
-}
 
-div[data-view-as="list"] .as-file-thumbnail {
+.as-file-thumbnail[data-display-mode="list_item"] {
     display: inline-block;
     margin-right: 4px;
     height: 50px;
     padding-left: 60px;
     white-space: nowrap;
     box-sizing: border-box;
-    width: calc(100% / var(--col) - 10px * var(--col));
 }
 
-div[data-view-as="list"] .as-file-thumbnail::before {
+.as-file-thumbnail[data-display-mode="list_item"]::before {
     content: "";
     display: inline-block;
     vertical-align: middle;
     height: 100%;
 }
 
-div[data-view-as="list"] .as-file-thumbnail-background {
+.as-file-thumbnail[data-display-mode="list_item"] .as-file-thumbnail-background {
     position: absolute;
     left: 0;
     top: 0;
@@ -511,24 +577,70 @@ div[data-view-as="list"] .as-file-thumbnail-background {
     height: 50px;
 }
 
-div[data-view-as="list"] .as-file-thumbnail-file-name {
+.as-file-thumbnail[data-display-mode="list_item"] .as-file-thumbnail-file-name {
     width: unset;
     max-width: 100%;
     text-align: left;
 }
 
-div[data-view-as="list"] .as-file-thumbnail-background,
-div[data-view-as="list"] .as-file-thumbnail-file-name {
+.as-file-thumbnail[data-display-mode="list_item"] .as-file-thumbnail-background,
+.as-file-thumbnail[data-display-mode="list_item"] .as-file-thumbnail-file-name {
     display: inline-block;
     vertical-align: middle;
 }
 
 
-div[data-view-as="lage_icons"] .as-file-thumbnail-background {
+.as-file-thumbnail[data-display-mode="large_icon"] .as-file-thumbnail-background {
     width: 200px;
     height: 200px;
 }
 
-div[data-view-as="lage_icons"] .as-file-thumbnail-file-name {
+.as-file-thumbnail[data-display-mode="large_icon"] .as-file-thumbnail-file-name {
     width: 200px;
+}
+
+.as-file-thumbnail[data-display-mode="details"] {
+    display: grid;
+    grid-template-columns: var(--details-template-columns);
+    align-items: center;
+    gap: 0.5em;
+    height: 2em;
+    box-sizing: border-box;
+}
+
+.as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-background {
+    width: 1.5em;
+    height: 1.5em;
+}
+
+.as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-file-name {
+    text-align: left;
+}
+
+.as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-check .mdi,
+.as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-check::before {
+    display: none;
+}
+
+.as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-check {
+    border-width: 1px;
+    top: -0.5px;
+    bottom: -0.5px;
+    left: 0;
+    right: 0;
+    background-color: rgba(10, 144, 235, 0.09);
+}
+
+.as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-file-name {
+    width: auto;
+    white-space: pre;
+}
+
+
+.as-file-thumbnail-external-field[data-field="size"] {
+    text-align: right;
+}
+
+.as-file-thumbnail:not([data-display-mode="details"]) .as-file-thumbnail-external-field{
+    display: none;
 }
