@@ -1,7 +1,9 @@
 import ACore, { _, $ } from "../../ACore";
-import { fileInfoOf } from "../utils";
+import { fileInfoOf, fileSize2Text } from "../utils";
 import ExtIcons from "../../assets/exticons/catalog.json";
 import MessageInput from "../messageinput/MessageInput";
+import { formatDateTime } from "absol/src/Time/datetime";
+import TextMeasure from "../TextMeasure";
 
 var thumbnailCache = {};
 
@@ -80,7 +82,6 @@ var url2small = url => {
     return new Promise(resolve => {
         var image = new Image();
         image.crossOrigin = 'anonymous';
-        image.crossorigin = 'anonymous';
         image.src = url;
         image.onload = function () {
             var now = new Date();
@@ -126,8 +127,16 @@ var getThumbnailUrl = url => {
 
 function FileThumbnail() {
     this._value = null;
+    this._valueInfo = {};
     this.$fileName = $('.as-file-thumbnail-file-name', this);
     this.$bg = $('.as-file-thumbnail-background', this);
+    this.$externalFields = [];
+    /***
+     * @type {FileStat}
+     * @name stat
+     * @memberOf FileThumbnail#
+     */
+
     /***
      * @type {string}
      * @name fileName
@@ -148,6 +157,11 @@ function FileThumbnail() {
      * @name isDirectory
      * @memberOf FileThumbnail#
      */
+    /***
+     * @type {string[]}
+     * @name externalFields
+     * @memberOf FileThumbnail#
+     */
 }
 
 
@@ -157,6 +171,7 @@ FileThumbnail.tag = 'FileThumbnail'.toLowerCase();
 FileThumbnail.render = function () {
     return _({
         class: 'as-file-thumbnail',
+        attr: { 'data-display-mode': 'list_item' },
         child: [
             {
                 class: 'as-file-thumbnail-background'
@@ -223,10 +238,73 @@ FileThumbnail.prototype._updateThumbnail = function () {
     else {
         this.$bg.removeStyle('backgroundImage');
     }
-}
+};
 
+FileThumbnail.prototype.externalFieldHandlers = {};
+
+FileThumbnail.prototype.externalFieldHandlers.mtime = function (value, ctn) {
+    ctn.innerText = formatDateTime(new Date(value * 1000), 'dd/MM/yyyy HH:mm');
+};
+
+FileThumbnail.prototype.externalFieldHandlers.size = function (value, ctn) {
+    if (this.isDirectory) ctn.innerText = '';
+    else
+        ctn.innerText = fileSize2Text(value);
+};
+
+FileThumbnail.prototype._updateExternalFields = function () {
+    var fields = this.externalFields;
+    var ctn;
+    while (this.$externalFields.length < fields.length) {
+        ctn = _('.as-file-thumbnail-external-field').addTo(this);
+        this.$externalFields.push(ctn);
+    }
+    while (this.$externalFields.length > fields.length) {
+        this.$externalFields.pop().remove();
+    }
+    var stat = Object.assign({},this.stat , this._valueInfo);
+    for (var i = 0; i < fields.length; i++) {
+        ctn = this.$externalFields[i];
+        var field = fields[i];
+        ctn.attr('data-field', field);
+        var value = stat[field];
+        var handler = this.externalFieldHandlers[field];
+        if (value != null && Object.prototype.hasOwnProperty.call(this.externalFieldHandlers, field)) {
+            handler.call(this, value, ctn);
+        }
+        else {
+            ctn.innerText = value == null ? '' : String(value);
+        }
+    }
+};
+
+FileThumbnail.prototype.getDetailWidths = function () {
+    var texts = [this.$fileName.innerText];
+    var extTexts = this.$externalFields.map(function (field) {
+        return field.innerText;
+    });
+    texts = texts.concat(extTexts);
+    return texts.map(txt => {
+        return Math.ceil(TextMeasure.measureWidth(txt, TextMeasure.FONT_ROBOTO, 14));
+    });
+};
 
 FileThumbnail.property = {};
+
+FileThumbnail.property.displayMode = {
+    set: function (value) {
+        var prevValue = this.displayMode;
+        if (['details', 'list_item', 'small_icon', 'medium_icon', 'large_icon'].indexOf(value) < 0) {
+            value = 'list_item';
+        }
+        if (prevValue !== value) {
+            this.attr('data-display-mode', value);
+        }
+    },
+    get: function () {
+        return this.attr('data-display-mode') || 'list_item';
+    }
+};
 
 FileThumbnail.property.value = {
     set: function (value) {
@@ -235,6 +313,7 @@ FileThumbnail.property.value = {
         this._valueInfo = fileInfoOf(value);
         this._updateFileName();
         this._updateThumbnail();
+        this._updateExternalFields();
     },
     get: function () {
         return this._value;
@@ -259,7 +338,7 @@ FileThumbnail.property.fileType = {
         this._updateThumbnail();
     },
     /***
-     * @this FileInputBox
+     * @this FileThumbnail
      * @return {*}
      */
     get: function () {
@@ -306,7 +385,27 @@ FileThumbnail.property.isDirectory = {
     get: function () {
         return this.hasClass('as-is-directory');
     }
-}
+};
+
+FileThumbnail.property.externalFields = {
+    set: function (fields) {
+        if (!Array.isArray(fields)) fields = [];
+        this._externalFields = fields;
+        this._updateExternalFields();
+    },
+    get: function () {
+        return this._externalFields || [];
+    }
+};
+
+FileThumbnail.property.showCheck = {
+    set: function (value) {
+        this.classList.toggle('as-show-check', !!value);
+    },
+    get: function () {
+        return this.hasClass('as-show-check');
+    }
+};
 
 ACore.install(FileThumbnail);
 
