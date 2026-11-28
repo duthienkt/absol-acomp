@@ -327,6 +327,12 @@
     --disabled-danger-color:  #F7A2A2FF;
     --active-danger-color:  #B02020FF;
 
+    --neutral-color: #EBEBEB;
+    --hover-neutral-color: #D5D5D5;
+    --active-neutral-color: #C6C6C6;
+    --disabled-neutral-color: #F3F3F3;
+    --neutral-border-color: #C0C0C0;
+
     --secondary-color: #EEF5FB;
     --hover-secondary-color: white;
     --disabled-secondary-color: white;
