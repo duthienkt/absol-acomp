@@ -378,8 +378,23 @@ TimeRange24Input.property.value = {
         return rangeValue;
     },
     get: function () {
-        if (!isRealNumber(this.dayOffset) && !isRealNumber(this.duration)) return null;
-        return { dayOffset: this.dayOffset || 0, duration: this.duration || 0 };
+        var res;
+        var notNull = this.notNull;
+        var gmt = this.gmt;
+        if (!isRealNumber(this.dayOffset) && !isRealNumber(this.duration))
+            res =  null;
+        else
+            res =  { dayOffset: this.dayOffset || 0, duration: this.duration || 0 };
+        if (!res && notNull) {
+            if (gmt) {
+                res = { dayOffset:  - new Date().getTimezoneOffset() * MILLIS_PER_MINUTE, duration: 0 };
+            }
+            else {
+                res = { dayOffset: 0, duration: 0 };
+            }
+
+        };
+        return res;
     }
 };
 
