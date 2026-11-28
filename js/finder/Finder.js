@@ -2628,7 +2628,10 @@ NavigatorController.prototype.viewDir = function (path) {
     this.$treeByPath[path].active = true;
     var c = this.$treeByPath[path].getParent();
     while (c) {
-        if (c.status === 'close') c.status = 'open';
+        if (c.status === 'close') {
+            c.status = 'open';
+            c.emit('statuschange');
+        }
         c = c.getParent && c.getParent();
     }
     this.loadNode(this.$treeByPath[path]);
