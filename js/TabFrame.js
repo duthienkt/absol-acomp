@@ -1,5 +1,6 @@
 import ACore from "../ACore";
 import { revokeResource } from "./utils";
+import Frame from "./Frame";
 
 var $ = ACore.$;
 var _ = ACore._;
@@ -15,7 +16,7 @@ function TabFrame() {
 TabFrame.tag = 'tabframe';
 TabFrame.render = function () {
     return _({
-        tag: 'frame',
+        tag: Frame,
         class: 'absol-tab-frame',
         extendEvent: ['requestremove', 'remove']
     }, true);
