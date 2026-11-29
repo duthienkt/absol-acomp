@@ -1,0 +1,325 @@
+import Fragment from "absol/src/AppPattern/Fragment";
+import WindowBox from "../WindowBox";
+import Modal from "../Modal";
+import { _ } from '../../ACore';
+import { mixClass, quickAssign } from "absol/src/HTML5/OOP";
+import { fileInfoOf, loadArtplayer, loadHighlightJS, loadShowdown } from "../utils";
+import ExtIcons from "../../assets/exticons/catalog.json";
+import MessageInput from "../messageinput/MessageInput";
+
+/**
+ * @extends {Fragment}
+ * @param {{stat: FileStat, fileSystem: FinderFileSystem, zIndex?}}opt
+ * @constructor
+ */
+function UniversalFileViewer(opt) {
+    Fragment.call(this);
+    this.opt = opt;
+    this.stat = opt.stat;
+    this.fileSystem = opt.fileSystem;
+    this.fileInfo = fileInfoOf(this.stat);
+
+    console.log(this.fileInfo);
+}
+
+mixClass(UniversalFileViewer, Fragment);
+
+UniversalFileViewer.prototype.createView = function () {
+    var handlerName = this.getHandlerName() || 'text';
+    this.viewHandlers[handlerName].call(this);
+};
+
+UniversalFileViewer.prototype.getHandlerName = function () {
+    if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(this.fileInfo.type)) return 'office';
+    if ((this.fileInfo.mimeType || '').startsWith('video/')) return 'video';
+    if ((this.fileInfo.mimeType || '').startsWith('image/')) return 'image';
+    if (this.fileInfo.type === 'md') return 'markdown';
+    if (this.fileInfo.type === 'pdf' || this.fileInfo.type === 'html') return 'iframe';
+
+    var hljsSupported = [
+        '1c', 'abnf', 'accesslog', 'actionscript', 'ada', 'angelscript', 'apache',
+        'applescript', 'arcade', 'arduino', 'armasm', 'asciidoc', 'aspectj', 'autohotkey',
+        'autoit', 'avrasm', 'awk', 'axapta', 'bash', 'basic', 'bnf',
+        'brainfuck', 'c', 'cal', 'capnproto', 'ceylon', 'clean', 'clojure-repl',
+        'clojure', 'cmake', 'coffeescript', 'coq', 'cos', 'cpp', 'crmsh',
+        'crystal', 'csharp', 'csp', 'css', 'd', 'dart', 'delphi',
+        'diff', 'django', 'dns', 'dockerfile', 'dos', 'dsconfig', 'dts',
+        'dust', 'ebnf', 'elixir', 'elm', 'erb', 'erlang-repl', 'erlang',
+        'excel', 'fix', 'flix', 'fortran', 'fsharp', 'gams', 'gauss',
+        'gcode', 'gherkin', 'glsl', 'gml', 'go', 'golo', 'gradle',
+        'graphql', 'groovy', 'haml', 'handlebars', 'haskell', 'haxe', 'hsp',
+        'http', 'hy', 'inform7', 'ini', 'irpf90', 'isbl', 'java',
+        'javascript', 'jboss-cli', 'json', 'julia-repl', 'julia', 'kotlin', 'lasso',
+        'latex', 'ldif', 'leaf', 'less', 'lisp', 'livecodeserver', 'livescript',
+        'llvm', 'lsl', 'lua', 'makefile', 'markdown', 'mathematica', 'matlab',
+        'maxima', 'mel', 'mercury', 'mipsasm', 'mizar', 'mojolicious', 'monkey',
+        'moonscript', 'n1ql', 'nestedtext', 'nginx', 'nim', 'nix', 'node-repl',
+        'nsis', 'objectivec', 'ocaml', 'openscad', 'oxygene', 'parser3', 'perl',
+        'pf', 'pgsql', 'php-template', 'php', 'plaintext', 'pony', 'powershell',
+        'processing', 'profile', 'prolog', 'properties', 'protobuf', 'puppet', 'purebasic',
+        'python-repl', 'python', 'q', 'qml', 'r', 'reasonml', 'rib',
+        'roboconf', 'routeros', 'rsl', 'ruby', 'ruleslanguage', 'rust', 'sas',
+        'scala', 'scheme', 'scilab', 'scss', 'shell', 'smali', 'smalltalk',
+        'sml', 'sqf', 'sql', 'stan', 'stata', 'step21', 'stylus',
+        'subunit', 'swift', 'taggerscript', 'tap', 'tcl', 'thrift', 'tp',
+        'twig', 'typescript', 'vala', 'vbnet', 'vbscript-html', 'vbscript', 'verilog',
+        'vhdl', 'vim', 'wasm', 'wren', 'x86asm', 'xl', 'xml',
+        'xquery', 'yaml', 'zephir'
+    ];
+    if (hljsSupported.includes(this.fileInfo.type)) {
+        return 'text';
+    }
+}
+
+UniversalFileViewer.prototype.viewHandlers = {};
+
+UniversalFileViewer.prototype.viewHandlers.image = function () {
+    this.$view = _({
+        tag: 'img',
+        style: {
+            display: 'block',
+            maxWidth: 'calc(90vw - 20px)',
+            maxHeight: 'calc(90vh - 80px)',
+            width: 'auto',
+            height: 'auto'
+        },
+        attr: {
+            src: this.fileInfo.url,
+            alt: this.stat.displayName || this.stat.name
+        }
+    });
+};
+
+UniversalFileViewer.prototype.onDestroy = function () {
+    if (this.videoPlayer) {
+        this.videoPlayer.destroy();
+        this.videoPlayer = null;
+    }
+    if (this.$video) {
+        this.$video.pause();
+        this.$video.removeAttribute('src');
+        this.$video.load();
+        this.$video = null;
+    }
+};
+
+UniversalFileViewer.prototype.findVideoSubtitle = function () {
+    var path = this.stat.path;
+    var fileSystem = this.fileSystem;
+    if (!fileSystem || !path) return Promise.resolve();
+    var slash = path.lastIndexOf('/');
+    var directory = path.slice(0, slash + 1);
+    var fileName = path.slice(slash + 1);
+    var extensionIndex = fileName.lastIndexOf('.');
+    var stem = extensionIndex < 0 ? fileName : fileName.slice(0, extensionIndex);
+    var parentPath = directory === '/' ? directory : directory.slice(0, -1);
+    return Promise.resolve().then(() => fileSystem.readDir(parentPath)).then(names => {
+        return names.reduce((result, name) => {
+            var dot = name.lastIndexOf('.');
+            var type = name.slice(dot + 1).toLowerCase();
+            if (dot < 0 || name.slice(0, dot) !== stem || !['srt', 'vtt', 'ass'].includes(type)) return result;
+
+            return result.then(subtitle => {
+                if (subtitle) return subtitle;
+                return Promise.resolve(fileSystem.stat(directory + name)).then(stat => {
+                    if (stat && !stat.isDirectory && stat.url) {
+                        return { url: stat.url, type: type, encoding: 'utf-8', escape: true };
+                    }
+                });
+            });
+        }, Promise.resolve());
+    });
+};
+
+UniversalFileViewer.prototype.viewHandlers.video = function () {
+    var container = this.$view = _({
+        style: {
+            maxWidth: 'calc(90vw - 20px)',
+            maxHeight: 'calc(90vh - 80px)',
+            width: '900px',
+            height: '600px',
+            background: '#000'
+        }
+    });
+    var url = this.fileInfo.url;
+    if (!url) return;
+
+    Promise.all([loadArtplayer(), this.findVideoSubtitle().catch(() => undefined)]).then(([Artplayer, subtitle]) => {
+        if (!container.isConnected) return;
+        if (!Artplayer) {
+            this.$video = _({
+                tag: 'video',
+                style: { width: '100%', height: '100%' },
+                props: { src: url, controls: true }
+            }).addTo(container);
+            return;
+        }
+        this.videoPlayer = new Artplayer({
+            container: container,
+            url: url,
+            fullscreen: true,
+            fullscreenWeb: true,
+            setting: true,
+            playbackRate: true,
+            subtitleOffset: Boolean(subtitle),
+            subtitle: subtitle || {}
+        });
+    });
+};
+
+
+UniversalFileViewer.prototype.viewHandlers.markdown = function () {
+    this.$view = _({
+        tag: 'iframe',
+        style: {
+            maxWidth: 'calc(90vw - 20px)',
+            maxHeight: 'calc(90vh - 80px)',
+            width: '900px',
+            height: '600px',
+            border: 'none',
+            background: 'white'
+        },
+        attr: {
+            title: this.stat.displayName || this.stat.name,
+            sandbox: ''
+        }
+    });
+    var frame = this.$view;
+    var url = this.fileInfo.url;
+    if (!url) return;
+
+    var textSync = fetch(url).then(res => {
+        if (!res.ok) throw new Error('Could not load file: ' + res.status);
+        return res.text();
+    });
+    Promise.all([textSync, loadShowdown()]).then(([text, showdown]) => {
+        var plainText = document.createElement('pre');
+        plainText.textContent = text;
+        var html = showdown ? new showdown.Converter({ tables: true }).makeHtml(text) : plainText.outerHTML;
+        frame.srcdoc = '<!doctype html><meta charset="utf-8">' +
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: https: http:">' +
+            '<meta name="referrer" content="no-referrer">' +
+            '<style>body{margin:24px;font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}pre{overflow:auto;background:#f3f4f6;padding:12px}img{max-width:100%}table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:4px 8px}</style>' +
+            html;
+    }).catch(() => {
+        frame.srcdoc = '<!doctype html><p>Could not load file.</p>';
+    });
+};
+
+UniversalFileViewer.prototype.viewHandlers.office = function () {
+    var url = this.fileInfo.url;
+    var embedUrl = url ? 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(url) : 'about:blank';
+    this.viewHandlers.iframe.call(this, embedUrl);
+};
+
+UniversalFileViewer.prototype.viewHandlers.iframe = function (url) {
+    this.$view = _({
+        tag: 'iframe',
+        style: {
+            maxWidth: 'calc(90vw - 20px)',
+            maxHeight: 'calc(90vh - 80px)',
+            width: '900px',
+            height: '600px',
+            border: 'none'
+        },
+        attr: {
+            title: this.stat.displayName || this.stat.name,
+            src: url || this.fileInfo.url
+        }
+    });
+};
+
+/**
+ * @this UniversalFileViewer
+ * @type {{}}
+ */
+UniversalFileViewer.prototype.viewHandlers.text = function () {
+    this.$view = _({
+        style:{
+            overflow:'auto',
+            background:'white',
+            maxWidth: 'calc(90vw - 80px)',
+            minWidth: '300px',
+            maxHeight: 'calc(90vh - 180px)',
+            minHeight: '100px',
+            padding: '10px'
+        },
+        child: {
+            tag: 'pre',
+            child: 'code.as-universal-file-viewer-code'
+        }
+    });
+    this.$content = this.$view.firstChild.firstChild;
+    var url = this.fileInfo.url;
+    if (url) {
+        var content = this.$content;
+        var language = this.fileInfo.type;
+        var textSync = fetch(url).then(res => {
+            if (!res.ok) throw new Error('Could not load file: ' + res.status);
+            return res.text();
+        }).then(text => {
+            content.textContent = text;
+        });
+        Promise.all([textSync.catch(() => {
+            content.textContent = 'Could not load file.';
+            return false;
+        }), loadHighlightJS()]).then(([loaded, hljs]) => {
+            if (loaded === false || !content.isConnected || !hljs || !language || !hljs.getLanguage(language)) return;
+            content.classList.add('language-' + language);
+            hljs.highlightElement(content);
+        });
+    }
+};
+
+
+UniversalFileViewer.prototype.getWindowProps = function () {
+    var iconType = this.fileInfo.type;
+    if (ExtIcons.indexOf(iconType) < 0) iconType = 'blank';
+    return {
+        windowTitle: this.stat.displayName || this.stat.name,
+        windowIcon: {
+            tag: 'img',
+            attr: { src: MessageInput.iconAssetRoot + '/' + iconType + '.svg', alt: '' }
+        }
+    };
+}
+
+export default UniversalFileViewer;
+
+export function openUniversalFileViewerWindow(opt) {
+    var viewer = new UniversalFileViewer(opt);
+    var resolver = Promise.withResolvers();
+
+    var windowElt = _({
+        tag: WindowBox,
+        child: viewer.getView(),
+        props: {
+            windowActions: [
+                { name: 'close', icon: 'span.mdi.mdi-close' }
+            ]
+        },
+        on: {
+            action: (event) => {
+                if (event.action.name !== 'close') return;
+                modalElt.remove();
+                viewer.destroy();
+                resolver.resolve();
+            }
+        }
+    });
+
+    quickAssign(windowElt, viewer.getWindowProps());
+
+    var modalElt = _({
+        tag: Modal,
+        style: {
+            zIndex: opt.zIndex || 1e7,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)'
+        },
+        child: windowElt
+    });
+
+    modalElt.addTo(document.body);
+    viewer.start();
+    return resolver.promise;
+}
