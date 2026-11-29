@@ -11,6 +11,7 @@
 
 .as-window-box-header {
     display: flex;
+    gap: 8px;
     height: 40px;
     flex-shrink: 0;
     position: relative;
@@ -32,14 +33,12 @@
     position: relative;
     background-color: #f8fafc;
     overflow: auto;
-    padding: 0 8px 8px;
 }
 
 .as-window-box-header-icon-ctn {
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    margin-right: 8px;
 }
 
 .as-window-box-header-icon-ctn:empty {
