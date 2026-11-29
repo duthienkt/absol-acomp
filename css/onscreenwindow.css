@@ -1,3 +1,85 @@
+.as-window-box {
+    position: relative;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    border: 1px solid #dce0e5;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18),
+                0 3px 8px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+}
+
+.as-window-box-header {
+    display: flex;
+    height: 40px;
+    flex-shrink: 0;
+    position: relative;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e6eb;
+    color: #1f2937;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0 12px;
+    box-sizing: border-box;
+    align-items: center;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+}
+
+
+.as-window-box-body {
+    position: relative;
+    background-color: #f8fafc;
+    overflow: auto;
+    padding: 0 8px 8px;
+}
+
+.as-window-box-header-icon-ctn {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.as-window-box-header-icon-ctn:empty {
+    display: none;
+}
+
+.as-window-box-header-title {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.as-window-box-header-button-ctn {
+}
+
+.as-window-box-header-icon {
+    font-size: 20px;
+    line-height: 1;
+}
+
+svg.as-window-box-header-icon,
+img.as-window-box-header-icon {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+.as-window-box-header-button-ctn> button:not(:first-child) {
+    margin-left: 0.2em;
+}
+
+
+.as-window-box-header-button-ctn > button:hover > .mdi-close {
+    color: rgb(255, 59, 59);
+}
+
+
+
 .absol-onscreen-window {
     z-index: 1002;
     position: fixed;
@@ -22,91 +104,6 @@
     flex-grow: 1;
 }
 
-.as-window-box-body {
-    position: relative;
-}
-
-.as-window-box {
-    position: relative;
-
-    background: white;
-    -webkit-box-shadow: 2px 2px 17px -1px rgba(0, 0, 0, 0.54);
-    -moz-box-shadow: 2px 2px 17px -1px rgba(0, 0, 0, 0.54);
-    box-shadow: 2px 2px 17px -1px rgba(0, 0, 0, 0.54);
-}
-
-.as-window-box-header {
-    display: flex;
-    min-height: 1.4em;
-    position: relative;
-    background-color: rgba(169, 169, 169, 0.15);
-    padding: 0.2em;
-    box-sizing: border-box;
-    align-items: center;
-    user-select: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-}
-
-.as-window-box-header-icon-ctn:empty {
-    display: none;
-}
-
-.as-window-box-header-title {
-    flex-grow: 1;
-    padding-left: 0.2em;
-}
-
-.as-window-box-header-button-ctn {
-}
-
-.as-window-box-header-icon {
-    margin-right: 0.2em;
-    font-size: inherit;
-}
-
-span.as-window-box-header-icon {
-    line-height: 1.2em;
-}
-
-svg.as-window-box-header-icon {
-    width: 1.2em;
-    height: 1.2em;
-}
-
-span.as-window-box-header-title {
-    line-height: 1.2em;
-    font-size: 1em;
-    color: rgb(33, 33, 34);
-}
-
-
-.as-window-box-header-button-ctn > button {
-    height: 100%;
-    width: 1em;
-    font-size: 1em;
-    padding: 0;
-    margin: 0 0 0 0.1em;
-    border: none;
-    color: rgb(169, 169, 169);
-    outline: none;
-}
-
-.as-window-box-header-button-ctn > button:hover {
-    color: rgb(103, 103, 103);
-}
-
-.as-window-box-header-button-ctn > button:active {
-    color: rgb(33, 33, 34);
-}
-
-.as-window-box-header-button-ctn > button:hover > .mdi-close {
-    color: rgb(255, 59, 59);
-}
-
-.as-window-box-header-button-ctn > button > span {
-    vertical-align: middle;
-}
 
 .absol-onscreen-window-body-container {
     position: absolute;

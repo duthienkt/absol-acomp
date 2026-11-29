@@ -1,5 +1,6 @@
 import ACore, { $, _ } from "../ACore";
 import OOP from "absol/src/HTML5/OOP";
+import IconButton from "./IconButton";
 
 /**
  * @typedef WindowBoxAction
@@ -116,9 +117,15 @@ WindowBox.property.windowActions = {
         this.$windowActionButtonCtn.clearChild();
         var buttons = this._windowActions.map(function (action) {
             return _({
-                tag: 'button',
+                tag: IconButton,
                 class: action.class || [],
-                child: action.icon,
+                style:{
+                   fontSize: '14px',
+                    variant: 'light'
+                },
+                props: {
+                    icon: action.icon
+                },
                 on: {
                     click: function (event) {
                         var eventData = { type: 'action', target: self, action: action, originalEvent: event };
