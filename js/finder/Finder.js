@@ -3,11 +3,19 @@ import '../../css/mobileapp.css';
 import ACore, { _, $, $$ } from "../../ACore";
 import ResizeSystem from "absol/src/HTML5/ResizeSystem";
 import FlexiconButton from "../FlexiconButton";
-import OOP from "absol/src/HTML5/OOP";
+import OOP, { mixClass } from "absol/src/HTML5/OOP";
 import { ExpGroup, ExpTree } from "../ExpTree";
 import MessageInput from "../messageinput/MessageInput";
+import ExtIcons from "../../assets/exticons/catalog.json";
 import ext2MineType from "absol/src/Converter/ext2MineType";
-import { fileInfoOf, measureText, openFileDialog, openYesNoQuestionDialog, vScrollIntoView } from "../utils";
+import {
+    fileInfoOf,
+    findMaxZIndex,
+    measureText,
+    openFileDialog,
+    openYesNoQuestionDialog,
+    vScrollIntoView
+} from "../utils";
 import { randomArbitrary } from "absol/src/Math/random";
 import TaskManager from "absol/src/AppPattern/TaskManager";
 import Modal from "../Modal";
@@ -40,6 +48,9 @@ import LangSys from "absol/src/HTML5/LanguageSystem";
 import "../MutiLanguageExt";
 import TextMeasure from "../TextMeasure";
 import { FinderFileSystem, StatFieldDefinitions } from "./FinderAbstraction";
+import { revokeResource } from "absol/src/DataStructure/Object";
+import noop from "absol/src/Code/noop";
+import { openUniversalFileViewerWindow } from "./UniversalFileViewer";
 
 
 var isMobile = BrowserDetector.isMobile;
@@ -59,6 +70,7 @@ var EV_SIZE_CHANGED = 'sizechanged';
 function Finder() {
     if (isMobile) this.addClass('as-mobile');
     this.lcEmitter = new EventEmitter();
+    this.lifeCycleCtrl = new LifeCycleController(this);
 
     this.$attachhook = _('attachhook').addTo(this);
     this.$attachhook.requestUpdateSize = () => {
@@ -66,12 +78,7 @@ function Finder() {
 
     };
     this.$attachhook.once('attached', () => {
-        ResizeSystem.add(this.$attachhook);
-        this.contentCtrl.updateDetailsHeader();
-        this.layoutCtrl.update();
-        this.navCtrl.onStart();
-        this.navCtrl.notifyVisibleContentItems();
-        ContextCaptor.auto();
+        this.lifeCycleCtrl.onAttachView();
     });
 
     this.domSignal = new DomSignal(_('attachhook').addTo(this));
@@ -99,7 +106,7 @@ function Finder() {
         .reduce((ac, cr) => {
             var name = cr.attr('name');
             ac[name] = cr;
-            if (cr.isSupportedEvent('select')) {//ribbon button
+            if (cr.isSupportedEvent('select') && cr.items) {//ribbon button
                 cr.on('select', (event) => {
                     this.execCommand(name, event.item.value, event.item);
                 });
@@ -139,7 +146,7 @@ function Finder() {
     });
 
     this.lcEmitter.on(EV_LAYOUT_CHANGED, () => {
-
+        this.layoutCtrl.updateDetailsHeader();
     });
     this.lcEmitter.on(EV_CONTENT_CHANGED, () => {
         this.navCtrl.notifyVisibleContentItems();
@@ -534,6 +541,14 @@ Finder.property.selectedFiles = {
     }
 }
 
+Finder.prototype.revokeResource = function () {
+    this.$attachhook.offAll();
+    this.lifeCycleCtrl.destroy();
+    this.childNodes.forEach(child => revokeResource(child));
+    this.clearChild();
+    this.revokeResource = noop;
+}
+
 Finder.prototype.execCommand = function (name) {
     return this.commandCtrl.execCommand.apply(this.commandCtrl, arguments);
 };
@@ -746,110 +761,16 @@ FinderCommands.view = {
     exec: function () {
         var elt = this.selectCtrl.$selectedItems[0];
         if (!elt) return;
-        console.log(elt.stat);
         if (elt.stat.isDirectory) {
             this.navCtrl.viewDir(elt.stat.path);
             return;
         }
-        var url = elt.stat.url;
-        if (!url) return;
-        var type = elt.fileType;
-        if (type === 'xlsx' || type === 'docx' || type === 'xls' || type === 'doc' || type === 'ppt' || type === 'pptx') {
-            url = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(url);
-        }
-        else {
-            url = encodeURI(url);
-        }
+        openUniversalFileViewerWindow({
+            stat: elt.stat,
+            fileSystem: this.fileSystem,
+            zIndex: findMaxZIndex(this) + 1e9
+        });
 
-        var mineType = ext2MineType[type] || 'none';
-        var content;
-        if (mineType.startsWith('video')) {
-            content = _({
-                tag: 'video',
-                style: {
-                    maxWidth: 'calc(90vw - 20px)',
-                    maxHeight: 'calc(90vh - 80px)',
-                    width: '900px',
-                    height: 'auto'
-                },
-                attr: {
-                    autoplay: 'true',
-                    controls: 'true'
-                },
-                props: {
-                    src: url
-                }
-            });
-        }
-        else if (mineType.startsWith('audio')) {
-            content = _({
-                tag: 'audio',
-                style: {
-                    margin: '5px'
-                },
-                attr: {
-                    autoplay: 'true',
-                    controls: 'true'
-                },
-                props: {
-                    src: url
-                }
-
-            });
-        }
-        else if (mineType.startsWith('image')) {
-            content = _({
-                tag: 'img',
-                style: {
-                    maxWidth: 'calc(90vw - 20px)',
-                    maxHeight: 'calc(90vh - 80px)',
-                    width: 'auto',
-                    height: 'auto'
-                },
-                attr: {},
-                props: {
-                    src: url
-                }
-            });
-        }
-        else {
-            content = _({
-                tag: 'iframe',
-                style: {
-                    maxWidth: 'calc(90vw - 20px)',
-                    maxHeight: 'calc(90vh - 80px)',
-                    width: '900px',
-                    height: '600px'
-                },
-                props: {
-                    src: url,
-                    onload: function () {
-                        // console.log(this.contentWindow.document.body.offsetHeight, this.contentWindow.document.body.offsetWidth)
-                    }
-                }
-
-            });
-        }
-
-        var modal = _({
-            tag: Modal.tag,
-            style: { zIndex: this.findZIndex() + 9000 },
-            child: {
-                tag: WindowBox.tag,
-                child: content,
-                props: {
-                    windowTitle: elt.stat.displayName || elt.stat.name,
-                    windowActions: [
-                        { name: 'close', icon: 'span.mdi.mdi-close' }
-                    ]
-                },
-                on: {
-                    action: () => {
-                        modal.remove();
-                    }
-                }
-            }
-        }).addTo(document.body);
     }
 };
 
@@ -1262,6 +1183,95 @@ FinderCommands.nav_toggle = {
     }
 };
 
+/**
+ * @extends Context
+ * @
+ * @constructor
+ */
+function LifeCycleController(elt) {
+    this.elt = elt;
+    Context.call(this);
+    this.ev_click = this.ev_click.bind(this);
+    this.checkState = this.checkState.bind(this);
+    this.$tabFrames = [];
+}
+
+mixClass(LifeCycleController, Context);
+
+
+LifeCycleController.prototype.onAttachView = function () {
+    var parent = this.elt.parentElement;
+    while (parent) {
+        if (parent.isSupportedEvent && parent.isSupportedEvent('active', 'inactive')) {
+            this.$tabFrames.push(parent);
+            parent.on('active', this.checkState);
+            parent.on('inactive', this.checkState);
+        }
+        parent = parent.parentElement;
+    }
+    this.checkState();
+};
+
+LifeCycleController.prototype.checkState = function () {
+    if (this.state === "STOP" || this.state === "DIE") return;
+    var isActive = !this.$tabFrames.length || this.$tabFrames.every(t => {
+        return t.isActive;
+    });
+    if (isActive) {
+        this.start();
+        return;
+    }
+    else if (this.state === "RUNNING") {
+        this.pause();
+        return;
+    }
+
+    var isAlive = document.body.contains(this.elt);
+    if (!isAlive) {
+        this.destroy();
+    }
+};
+
+
+LifeCycleController.prototype.onStart = function () {
+    ResizeSystem.add(this.elt.$attachhook);
+    document.addEventListener('click', this.ev_click);
+    this.elt.contentCtrl.updateDetailsHeader();
+    this.elt.layoutCtrl.update();
+    this.elt.navCtrl.onStart();
+    this.elt.navCtrl.notifyVisibleContentItems();
+    ContextCaptor.auto();
+};
+
+LifeCycleController.prototype.onPause = function () {
+    // console.log("onPause", this.elt);
+};
+
+LifeCycleController.prototype.onResume = function () {
+    // console.log("onResume", this.elt);
+};
+
+LifeCycleController.prototype.onStop = function () {
+    document.removeEventListener('click', this.ev_click);
+    this.$tabFrames.forEach(tabFrame => {
+        tabFrame.off('active', this.checkState);
+        tabFrame.off('inactive', this.checkState);
+    });
+};
+
+LifeCycleController.prototype.onDestroy = function () {
+    var elt = this.elt;//anti loop
+    this.elt = null;
+    if (!elt) return;
+    elt.revokeResource();
+    ResizeSystem.removeTrash();
+};
+
+LifeCycleController.prototype.ev_click = function () {
+    setTimeout(() => {
+        this.checkState();
+    }, 100);
+};
 
 /**
  * @typedef {Object} ContentSortOrder
@@ -2404,7 +2414,8 @@ function ResizeController(elt) {
     this.$navResizer.on({
         dragstart: this.ev_dragStart,
         drag: this.ev_drag,
-    })
+    });
+    this.minNavWidth = TextMeasure.measureWidth(LangSys.getText('txt_finder'), TextMeasure.FONT_ROBOTO, 14) + 100;
 }
 
 
@@ -2418,7 +2429,8 @@ ResizeController.prototype.ev_dragStart = function () {
 
 ResizeController.prototype.ev_drag = function (event) {
     var delta = event.currentPoint.x - event.startingPoint.x;
-    this.elt.style.setProperty('--finder-nav-width', Math.max(130, Math.round(this.width0 + delta)) + 'px');
+    this.elt.style.setProperty('--finder-nav-width', Math.max(this.minNavWidth, Math.round(this.width0 + delta)) + 'px');
+    this.elt.lcEmitter.emit(EV_LAYOUT_CHANGED);
 };
 
 
