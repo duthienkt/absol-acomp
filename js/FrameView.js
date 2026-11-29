@@ -144,9 +144,10 @@ FrameView.prototype.addChildAfter = function (elt, at) {
 };
 
 FrameView.prototype.removeChild = function (elt) {
-    var ctnEltIndex = this.childIndexOf(elt)
+    var ctnEltIndex = this.childIndexOf(elt);
+    var ctnElt;
     if (ctnEltIndex >= 0) {
-        var ctnElt = this.$containers[ctnEltIndex];
+        ctnElt = this.$containers[ctnEltIndex];
         this.$containers.splice(ctnEltIndex, 1);
         this.super(ctnElt);
     }
@@ -245,6 +246,8 @@ FrameView.prototype.activeFrameById = function (id) {
         this.activeFrame(frameElt);
     return this;
 };
+
+
 
 
 ACore.install( FrameView);

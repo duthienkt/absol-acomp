@@ -24,7 +24,7 @@ Frame.render = function () {
         attr: {
             id: randomIdent(12),
         },
-        extendEvent: ['attached', 'detached',  'active', 'inactive']// inactive and active event will be send by parent
+        extendEvent: ['attached', 'detached', 'active', 'inactive']// inactive and active event will be send by parent
     });
 };
 
@@ -55,6 +55,26 @@ Frame.prototype.getParent = function () {
 Frame.prototype.requestActive = function () {
     if (this.$parent) {
         this.$parent.activeFrame(this);
+    }
+};
+
+Frame.property = {};
+
+Frame.property.isActive = {
+    get: function () {
+        var parentElt = this.parentElement;
+        if (!parentElt || !parentElt.hasClass)
+            return false;
+        var viewer = parentElt && parentElt.parentElement;
+        if (!viewer || !viewer.hasClass)
+            return false;
+        if (viewer.hasClass('absol-tabview')) {
+            return !parentElt.hasClass('absol-tabview-container-hidden');
+        }
+        else if (viewer.hasClass('absol-frame-view')) {
+            return parentElt.hasClass('absol-active');
+        }
+        else return false;
     }
 };
 
