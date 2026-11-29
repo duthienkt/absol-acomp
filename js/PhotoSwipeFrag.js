@@ -1,6 +1,6 @@
-import './photoswipefrag.css';
+import '../css/photoswipefrag.css';
 import Fragment from "absol/src/AppPattern/Fragment";
-import AComp from 'absol-acomp';
+import AComp from '../AComp';
 import Dom from 'absol/src/HTML5/Dom';
 import BrowserDetector from 'absol/src/Detector/BrowserDetector';
 

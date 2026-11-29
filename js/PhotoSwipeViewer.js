@@ -1,8 +1,8 @@
-import AComp from "absol-acomp/AComp";
+import AComp from "../AComp";
 
-import photoswipeviewer_css from './photoswipeviewer.css';
+import '../css/photoswipeviewer.css';
 import Dom from "absol/src/HTML5/Dom";
-import Draggable from "absol-acomp/js/Draggable";
+import Draggable from "./Draggable";
 
 var _ = AComp._;
 var $ = AComp.$;
