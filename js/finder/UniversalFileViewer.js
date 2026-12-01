@@ -33,8 +33,10 @@ UniversalFileViewer.prototype.getHandlerName = function () {
     if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(this.fileInfo.type)) return 'office';
     if ((this.fileInfo.mimeType || '').startsWith('video/')) return 'video';
     if ((this.fileInfo.mimeType || '').startsWith('image/')) return 'image';
+    if ((this.fileInfo.mimeType || '').startsWith('audio/')) return 'iframe';
     if (this.fileInfo.type === 'md') return 'markdown';
-    if (this.fileInfo.type === 'pdf' || this.fileInfo.type === 'html') return 'iframe';
+    if (['pdf', 'htm', 'html', 'xht', 'xhtml', 'shtm', 'shtml', 'stm',
+        'php', 'phtml', 'asp', 'aspx', 'jsp', 'jspx', 'cfm', 'cgi'].includes(this.fileInfo.type)) return 'iframe';
 
     var hljsSupported = [
         '1c', 'abnf', 'accesslog', 'actionscript', 'ada', 'angelscript', 'apache',
@@ -113,21 +115,43 @@ UniversalFileViewer.prototype.findVideoSubtitle = function () {
     var extensionIndex = fileName.lastIndexOf('.');
     var stem = extensionIndex < 0 ? fileName : fileName.slice(0, extensionIndex);
     var parentPath = directory === '/' ? directory : directory.slice(0, -1);
+    function readSubtitle(candidate) {
+        return Promise.resolve(fileSystem.stat(directory + candidate.name)).then(stat => {
+            if (stat && !stat.isDirectory && stat.url) {
+                return { url: stat.url, type: candidate.type, encoding: 'utf-8', escape: true };
+            }
+        });
+    }
+
     return Promise.resolve().then(() => fileSystem.readDir(parentPath)).then(names => {
-        return names.reduce((result, name) => {
+        var subtitles = [];
+        var otherVideos = [];
+        names.forEach(name => {
             var dot = name.lastIndexOf('.');
             var type = name.slice(dot + 1).toLowerCase();
-            if (dot < 0 || name.slice(0, dot) !== stem || !['srt', 'vtt', 'ass'].includes(type)) return result;
+            if (dot >= 0 && ['srt', 'vtt', 'ass'].includes(type)) {
+                subtitles.push({ name: name, type: type, matchesName: name.slice(0, dot) === stem });
+            }
+            else if (name !== fileName && (fileInfoOf(name).mimeType || '').startsWith('video/')) {
+                otherVideos.push(name);
+            }
+        });
 
-            return result.then(subtitle => {
-                if (subtitle) return subtitle;
-                return Promise.resolve(fileSystem.stat(directory + name)).then(stat => {
-                    if (stat && !stat.isDirectory && stat.url) {
-                        return { url: stat.url, type: type, encoding: 'utf-8', escape: true };
-                    }
+        var namedSubtitle = subtitles.filter(candidate => candidate.matchesName).reduce((result, candidate) => {
+            return result.then(subtitle => subtitle || readSubtitle(candidate));
+        }, Promise.resolve());
+
+        return namedSubtitle.then(subtitle => {
+            if (subtitle) return subtitle;
+            if (!subtitles.length) return;
+            return Promise.all(otherVideos.map(name => fileSystem.stat(directory + name))).then(stats => {
+                if (stats.some(stat => stat && !stat.isDirectory)) return;
+                return Promise.all(subtitles.filter(candidate => !candidate.matchesName).map(readSubtitle)).then(results => {
+                    var available = results.filter(Boolean);
+                    if (available.length === 1) return available[0];
                 });
             });
-        }, Promise.resolve());
+        });
     });
 };
 
@@ -199,7 +223,7 @@ UniversalFileViewer.prototype.viewHandlers.markdown = function () {
         frame.srcdoc = '<!doctype html><meta charset="utf-8">' +
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: https: http:">' +
             '<meta name="referrer" content="no-referrer">' +
-            '<style>body{margin:24px;font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}pre{overflow:auto;background:#f3f4f6;padding:12px}img{max-width:100%}table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:4px 8px}</style>' +
+            '<style>body{margin:24px;font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}pre{overflow:auto;background:#f3f4f6;padding:12px}img{max-width:100%}table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:4px 8px}</style>' +
             html;
     }).catch(() => {
         frame.srcdoc = '<!doctype html><p>Could not load file.</p>';
