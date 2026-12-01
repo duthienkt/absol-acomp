@@ -25,15 +25,16 @@ function UniversalFileViewer(opt) {
 mixClass(UniversalFileViewer, Fragment);
 
 UniversalFileViewer.prototype.createView = function () {
-    var handlerName = this.getHandlerName() || 'text';
+    var handlerName = this.getHandlerName();
     this.viewHandlers[handlerName].call(this);
 };
 
 UniversalFileViewer.prototype.getHandlerName = function () {
+    var mimeType = this.fileInfo.mimeType || '';
     if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(this.fileInfo.type)) return 'office';
-    if ((this.fileInfo.mimeType || '').startsWith('video/')) return 'video';
-    if ((this.fileInfo.mimeType || '').startsWith('image/')) return 'image';
-    if ((this.fileInfo.mimeType || '').startsWith('audio/')) return 'iframe';
+    if (mimeType.startsWith('video/')) return 'video';
+    if (mimeType.startsWith('image/')) return 'image';
+    if (mimeType.startsWith('audio/')) return 'iframe';
     if (this.fileInfo.type === 'md') return 'markdown';
     if (['pdf', 'htm', 'html', 'xht', 'xhtml', 'shtm', 'shtml', 'stm',
         'php', 'phtml', 'asp', 'aspx', 'jsp', 'jspx', 'cfm', 'cgi'].includes(this.fileInfo.type)) return 'iframe';
@@ -65,13 +66,16 @@ UniversalFileViewer.prototype.getHandlerName = function () {
         'sml', 'sqf', 'sql', 'stan', 'stata', 'step21', 'stylus',
         'subunit', 'swift', 'taggerscript', 'tap', 'tcl', 'thrift', 'tp',
         'twig', 'typescript', 'vala', 'vbnet', 'vbscript-html', 'vbscript', 'verilog',
-        'vhdl', 'vim', 'wasm', 'wren', 'x86asm', 'xl', 'xml',
-        'xquery', 'yaml', 'zephir'
+        'vhdl', 'vim', 'wat', 'wren', 'x86asm', 'xl', 'xml',
+        'xquery', 'yaml', 'zephir',
+        'log', 'py', 'rb', 'sh', 'txt', 'yml'
     ];
-    if (hljsSupported.includes(this.fileInfo.type)) {
+    if (mimeType.startsWith('text/') || /(?:^application\/|\+)(?:json|xml)$/.test(mimeType) ||
+        hljsSupported.includes(this.fileInfo.type)) {
         return 'text';
     }
-}
+    return 'iframe';
+};
 
 UniversalFileViewer.prototype.viewHandlers = {};
 
