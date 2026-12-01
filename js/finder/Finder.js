@@ -2513,7 +2513,7 @@ NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
         return Promise.all(syncs);
     }
 
-    var path = nodeCtnElt.path || '';
+    var path = nodeCtnElt.path || this.rootPath || '';
     var fileSystem = this.elt.fileSystem;
     return fileSystem.readDir(path).then(dirs => Promise.all(dirs.map(dir => fileSystem.stat(path + '/' + dir))))
         .then(stats => stats.filter(stat => stat.isDirectory))
