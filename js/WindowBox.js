@@ -100,7 +100,9 @@ WindowBox.property.windowIcon = {
         value = value || null;
         this.$windowIconCtn.clearChild();
         if (value) {
-            this.$windowIconCtn.addChild(_(value));
+            value = _(value);
+            if (value.classList) value.classList.add('as-window-box-header-icon');
+            this.$windowIconCtn.addChild(value);
         }
         this._windowIcon = value;
     },
