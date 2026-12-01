@@ -12,8 +12,63 @@ import TextMeasure from "./TextMeasure";
 import { parseExtFloat } from "absol/src/Math/int";
 import { chToArial14Px } from "absol/src/Math/measurements";
 import { isDomNode, waitImageLoaded } from "absol/src/HTML5/Dom";
+import { loadScript } from "absol/src/Network/XLoader";
 
 export { normalizeFileName };
+
+var highlightSync;
+
+export function loadHighlightJS() {
+    if (window.hljs) return Promise.resolve(window.hljs);
+    if (!highlightSync) {
+        highlightSync = loadScript('https://absoljs.dev/vendor/highlight/highlight.min.js', undefined, undefined, false)
+            .then(() => {
+                if (!window.hljs) throw new Error('Highlight.js did not initialize');
+                return window.hljs;
+            })
+            .catch(() => {
+                highlightSync = null;
+                return null;
+            });
+    }
+    return highlightSync;
+}
+
+var artplayerSync;
+
+export function loadArtplayer() {
+    if (window.Artplayer) return Promise.resolve(window.Artplayer);
+    if (!artplayerSync) {
+        artplayerSync = loadScript('https://cdnjs.cloudflare.com/ajax/libs/artplayer/5.4.0/artplayer.js', undefined, undefined, false)
+            .then(() => {
+                if (!window.Artplayer) throw new Error('Artplayer did not initialize');
+                return window.Artplayer;
+            })
+            .catch(() => {
+                artplayerSync = null;
+                return null;
+            });
+    }
+    return artplayerSync;
+}
+
+var showdownSync;
+
+export function loadShowdown() {
+    if (window.showdown) return Promise.resolve(window.showdown);
+    if (!showdownSync) {
+        showdownSync = loadScript('https://cdn.jsdelivr.net/npm/showdown@2.1.0/dist/showdown.min.js', undefined, undefined, false)
+            .then(() => {
+                if (!window.showdown) throw new Error('Showdown did not initialize');
+                return window.showdown;
+            })
+            .catch(() => {
+                showdownSync = null;
+                return null;
+            });
+    }
+    return showdownSync;
+}
 
 /**
  *
