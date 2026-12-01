@@ -22,6 +22,7 @@ import EmojiPicker from "../EmojiPicker";
 import Sprite from "../Sprite";
 import ExpTree, { ExpGroup, ExpNode } from "../ExpTree";
 import FlexiconButton from "../FlexiconButton";
+import IconButton from "../IconButton";
 import FlexiconInput from "../FlexiconInput";
 import Follower from "../Follower";
 import Frame from "../Frame";
@@ -289,6 +290,7 @@ export var publicCreators = [
     DVExpTree,
     CXExpTree,
     FlexiconButton,
+    IconButton,
     FlexiconInput,
     Follower,
     FollowerToggler,
