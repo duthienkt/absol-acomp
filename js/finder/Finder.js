@@ -119,8 +119,7 @@ function Finder() {
             return ac;
         }, {});
 
-    this.$searchTypeSelect = $('.as-finder-search-type-select', this);
-    this.$searchText = $('.as-finder-search-text', this);
+    this.$searchText = $(SearchMenuInput.tag, this);
 
     this.$navResizer = $('.as-finder-nav-resizer', this);
     /**
@@ -415,79 +414,6 @@ Finder.render = function () {
                 ]
             },
             {
-                class: 'as-finder-search-ctn',
-                child: [
-                    {
-                        class: 'as-finder-search-header',
-                        child: [{
-                            tag: 'button',
-                            class: 'as-transparent-button',
-                            attr: { title: LangSys.getText('txt_close_navigator'), name: 'nav_toggle' },
-                            child: 'span.mdi.mdi-menu-open'
-                        }]
-                    },
-                    {
-                        class: 'as-finder-search-body',
-                        child: [
-                            {
-                                tag: SearchTextInput.tag,
-                                class: 'as-finder-search-text',
-                            },
-                            {
-                                class: 'as-finder-search-field',
-                                child: [
-                                    { child: { text: LangSys.getText('txt_type') } },
-                                    {
-                                        child: {
-                                            tag: 'selectmenu',
-                                            class: 'as-finder-search-type-select',
-                                            props: {
-                                                items: [
-                                                    {
-                                                        text: LangSys.getText('txt_all'),
-                                                        value: 'all',
-                                                        icon: 'span.mdi.mdi-asterisk'
-                                                    },
-                                                    {
-                                                        text: LangSys.getText('txt_images'),
-                                                        value: 'image',
-                                                        icon: 'span.mdi.mdi-image-outline'
-                                                    },
-                                                    {
-                                                        text: LangSys.getText('txt_documents'),
-                                                        value: 'document',
-                                                        icon: 'span.mdi.mdi-file-document'
-                                                    }
-                                                ]
-                                            }
-                                        }
-                                    }
-                                ]
-                            },
-                            {
-                                class: 'as-finder-search-footer',
-                                child: [
-                                    {
-                                        tag: FlexiconButton.tag,
-                                        attr: { name: 'start_search' },
-                                        props: {
-                                            text: LangSys.getText('txt_ok')
-                                        }
-                                    },
-                                    {
-                                        tag: FlexiconButton.tag,
-                                        attr: { name: 'cancel_search' },
-                                        props: {
-                                            text: LangSys.getText('txt_cancel')
-                                        }
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                ]
-            },
-            {
                 tag: Hanger,
                 class: 'as-finder-nav-resizer'
             }
@@ -516,14 +442,15 @@ Finder.property.path = {
     }
 };
 
-Finder.property.displayPath = {
-    // set: function (path) {
-    //     this.navCtrl.path = path;
-    // },
+Finder.property.location = {
+    set: function (path) {
+        // this.navCtrl.location = path;
+    },
     get: function () {
-        return this.navCtrl.displayPath;
+        return this.navCtrl.location;
     }
 };
+
 
 Finder.property.rootPath = {
     set: function (path) {
@@ -598,7 +525,7 @@ FinderCommands.upload = {
     icon: 'span.mdi.mdi-upload-outline',
     variant: 'primary',
     match: function (fileElt) {
-        return !fileElt && this.searchCtrl.state !== 'RUNNING' && this.dirStat && this.dirStat.writable;
+        return !fileElt && this.searchCtrl.state !== 'RUNNING' && this.dirStat && (this.dirStat.writable || this.dirStat.canAddFile);
     },
     /***
      * @this Finder
@@ -639,7 +566,13 @@ FinderCommands.delete = {
      * @this Finder
      */
     match: function (fileElt) {
-        return fileElt && this.selectCtrl.$selectedItems.length > 0 && this.selectCtrl.$selectedItems.every(elt => elt.stat && !elt.stat.isDirectory && elt.stat.writable);
+        if (fileElt) {
+            return this.selectCtrl.$selectedItems.length > 0 && this.selectCtrl.$selectedItems.every(elt => elt.stat && !elt.stat.isDirectory && elt.stat.writable);
+        }
+        else {
+            return this.selectCtrl.$selectedItems.length > 0 && this.selectCtrl.$selectedItems.every(elt => elt.stat && !elt.stat.isDirectory && elt.stat.writable);
+
+        }
     },
     /***
      * @this Finder
@@ -2135,7 +2068,7 @@ UploadController.prototype.upload = function (files) {
                     fileFullName = fileName
                 }
             }
-            return this.elt.writeFile(this.elt.path + '/' + fileFullName, file, done => {
+            return this.elt.fileSystem.writeFile(this.elt.path + '/' + fileFullName, file, done => {
                 var textBound = percentText.getBoundingClientRect();
                 var ctnBound = contentElt.getBoundingClientRect();
                 if (textBound.bottom > ctnBound.bottom) {
@@ -2211,14 +2144,14 @@ FolderDialog.prototype._init = function () {
                                         isDirectory: true
                                     }
                                 },
-                                // {
-                                //     tag: ExpTree.tag,
-                                //     class: 'as-finder-folder-dialog-tree-root',
-                                //     props: {
-                                //         name: 'root',
-                                //         icon: 'span.mdi.mdi-harddisk'
-                                //     }
-                                // }
+                                {
+                                    tag: ExpTree.tag,
+                                    class: 'as-finder-folder-dialog-tree-root',
+                                    props: {
+                                        name: 'root',
+                                        icon: 'span.mdi.mdi-harddisk'
+                                    }
+                                }
                             ]
                         }
                     ]
@@ -2441,7 +2374,8 @@ ResizeController.prototype.ev_drag = function (event) {
  */
 function NavigatorController(elt) {
     this.elt = elt;
-    this.path = '';
+    this.path = '';//only for view, not has setter or getter
+    this.query = '';
     this.rootPath = '';
 
     this._states = { '..': 'open' };
@@ -2495,7 +2429,10 @@ NavigatorController.prototype.onStart = function () {
     this.fileSystem = this.elt.fileSystem;
 
     this.$treeByPath = {};
+    this.$nav.attr('data-path', this.rootPath);
+    this.$nav.path = this.rootPath;
     this.$treeByPath[this.rootPath || '..'] = this.$nav;
+    this.$nav.status = 'open';
     this.reload(this.rootPath, true);
 };
 
@@ -2540,8 +2477,10 @@ NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
                             }
                         },
                         press: () => {
-                            if (this.path !== nodePath)
+                            if (this.path !== nodePath){
+                                this.elt.searchCtrl.stopSearch();
                                 this.viewDir(nodePath);
+                            }
                         }
                     }
                 });
@@ -2556,7 +2495,8 @@ NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
             }
             nodeCtnElt.attr('data-child-loaded', 'true');
             nodeCtnElt.addChild(children);
-            if (nodeCtnElt.status === 'open') {
+
+            if (nodeCtnElt.status === 'open' || nodeCtnElt === this.$nav) {
                 syncs = children.map(c => this.loadNode(c));
                 return Promise.all(syncs);
             }
@@ -2667,7 +2607,7 @@ NavigatorController.prototype.viewDir = function (path) {
     })
     this.fileSystem.readDir(path).then(dirs => Promise.all(dirs.map(dir => this.fileSystem.stat(path + '/' + dir))))
         .then(stats => {
-            if (this.path !== path) return;
+            if (this.path !== path || this.query) return;
             stats.sort((a, b) => {
                 var aName, bName;
                 if (a.isDirectory === b.isDirectory) {
@@ -2757,6 +2697,15 @@ NavigatorController.prototype.ev_contentScroll = function (event) {
     this.notifyVisibleContentItems();
 };
 
+Object.defineProperty(NavigatorController.prototype, 'location', {
+    get: function () {
+        var isSearching = Boolean(this.query);
+        var path = (isSearching ? this.rootPath : this.path).split('/').map(encodeURIComponent).join('/');
+        if (!isSearching) return path;
+        return path + '?' + new URLSearchParams({ query: this.query }).toString();
+    }
+});
+
 Object.defineProperty(NavigatorController.prototype, 'itemViewAs', {
     get: function () {
         return this.elt.$body.attr('data-view-as') || 'list_item';
@@ -2790,12 +2739,14 @@ var fileTextQuery2Regex = text => {
 NavigatorController.prototype.ev_pressPathMenu = function (event) {
     if (!event.index) return;
     var pathItem = event.pathItem;
+    this.elt.searchCtrl.stopSearch();
     this.viewDir(pathItem.path);
 };
 
 
 NavigatorController.prototype.ev_changePathMenu = function (event) {
     var item = event.item;
+    this.elt.searchCtrl.stopSearch();
     this.viewDir(item.path);
 };
 
@@ -2807,11 +2758,25 @@ NavigatorController.prototype.ev_changePathMenu = function (event) {
 function SearchController(elt) {
     Context.apply(this);
     this.elt = elt;
+    // this.createView();//todo: search by type
+    this.session = null;//null mean not in searching
     this.$searchText = this.elt.$searchText.on('keydown', event => {
+        var value;
         if (event.key === 'Enter') {
+            value = this.$searchText.value.trim();
+            if (value) {
+                this.search();
+            }
+            else {
+                this.stopSearch();
+            }
+
             this.$searchText.blur();
-            this.search();
         }
+    });
+
+    this.$searchText.on('pressclear', event => {
+        this.stopSearch();
     });
 }
 
@@ -2819,8 +2784,87 @@ function SearchController(elt) {
 OOP.mixClass(SearchController, Context);
 
 
+SearchController.prototype.createView = function () {
+    this.$view = _({
+        class: 'as-finder-search-ctn',
+        child: [
+            {
+                class: 'as-finder-search-header',
+                child: [{
+                    tag: 'button',
+                    class: 'as-transparent-button',
+                    attr: { title: LangSys.getText('txt_close_navigator'), name: 'nav_toggle' },
+                    child: 'span.mdi.mdi-menu-open'
+                }]
+            },
+            {
+                class: 'as-finder-search-body',
+                child: [
+                    {
+                        tag: SearchTextInput.tag,
+                        class: 'as-finder-search-text',
+                    },
+                    {
+                        class: 'as-finder-search-field',
+                        child: [
+                            { child: { text: LangSys.getText('txt_type') } },
+                            {
+                                child: {
+                                    tag: 'selectmenu',
+                                    class: 'as-finder-search-type-select',
+                                    props: {
+                                        items: [
+                                            {
+                                                text: LangSys.getText('txt_all'),
+                                                value: 'all',
+                                                icon: 'span.mdi.mdi-asterisk'
+                                            },
+                                            {
+                                                text: LangSys.getText('txt_images'),
+                                                value: 'image',
+                                                icon: 'span.mdi.mdi-image-outline'
+                                            },
+                                            {
+                                                text: LangSys.getText('txt_documents'),
+                                                value: 'document',
+                                                icon: 'span.mdi.mdi-file-document'
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        class: 'as-finder-search-footer',
+                        child: [
+                            {
+                                tag: FlexiconButton.tag,
+                                attr: { name: 'start_search' },
+                                props: {
+                                    text: LangSys.getText('txt_ok')
+                                }
+                            },
+                            {
+                                tag: FlexiconButton.tag,
+                                attr: { name: 'cancel_search' },
+                                props: {
+                                    text: LangSys.getText('txt_cancel')
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    });
+
+    this.$searchTypeSelect = $('.as-finder-search-type-select', this.$view);
+
+
+};
+
 SearchController.prototype.onStart = function () {
-    // console.log('start')
     this.elt.addClass('as-searching');
     this.$searchText.value = '';
     this.$searchText.focus();
@@ -2829,21 +2873,35 @@ SearchController.prototype.onStart = function () {
 
 SearchController.prototype.onStop = function () {
     this.elt.removeClass('as-searching');
+    this.elt.navCtrl.query = '';
     this.session = randomIdent(10);
     this.$searchText.waiting = false;
 
 };
 
+SearchController.prototype.stopSearch = function () {
+    if (!this.session) return;
+    this.session = null;
+    this.elt.navCtrl.query = '';
+    this.$searchText.value = '';
+    this.$searchText.waiting = false;
+    this.elt.navCtrl.viewDir(this.elt.navCtrl.path);
+
+}
+
 SearchController.prototype.search = function () {
+    console.log('search')
     var session = randomIdent(10);
     this.session = session;
     this.elt.navCtrl.clearContent();
     this.$searchText.waiting = true;
     var fileSystem = this.elt.fileSystem;
-    var rootPath = this.elt.rootPath;
+    var rootPath = this.elt.path;//find in current folder
     var result = [];
-    var type = this.elt.$searchTypeSelect.value;
+    var type = 'all';// this.$searchTypeSelect.value;
     var text = this.$searchText.value.trim();
+    this.elt.navCtrl.query = text;
+
     var regex = fileTextQuery2Regex(text);
 
 
@@ -2952,7 +3010,8 @@ AbsolFileSystem.prototype.readDir = function (path) {
                 "Content-Type": "application/json",
             },
             body: JSON.stringify({
-                path: path
+                path: path,
+                token: "aoexyfksk9s934irjfjsfi83f"
             })
         }).then(res => res.json()).then(res => {
             res = res.filter(c => c.path.startsWith('/html') || c.path.startsWith('/Documents'));
@@ -3021,6 +3080,7 @@ AbsolFileSystem.prototype.writeFile = function (file, data, onProcess) {
                 var form = new FormData();
                 form.append('action', 'upload_part');
                 form.append('fileUpload', bundle.file, bundle.name);
+                form.append('token', "aoexyfksk9s934irjfjsfi83f");
                 fetch(this.API_PREFIX + '/filesystem/writefile.php', {
                     method: 'POST',
                     body: form
@@ -3055,6 +3115,7 @@ AbsolFileSystem.prototype.writeFile = function (file, data, onProcess) {
         form.append('action', 'join_parts');
         form.append('parts', parts.join(';'));
         form.append('path', file);
+        form.append('token', "aoexyfksk9s934irjfjsfi83f");
         fetch(this.API_PREFIX + '/filesystem/writefile.php', {
             method: 'POST',
             body: form
@@ -3072,6 +3133,7 @@ AbsolFileSystem.prototype.unlink = function (path) {
     var form = new FormData();
     form.append('action', 'delete_files');
     form.append('paths', path);
+    form.append('token', "aoexyfksk9s934irjfjsfi83f");
     return fetch(this.API_PREFIX + '/filesystem/writefile.php', {
         method: 'POST',
         body: form
@@ -3089,6 +3151,7 @@ AbsolFileSystem.prototype.rename = function (path, name) {
     form.append('action', 'rename');
     form.append('path', path);
     form.append('new_name', name);
+    form.append('token', "aoexyfksk9s934irjfjsfi83f");
     return fetch(this.API_PREFIX + '/filesystem/writefile.php', {
         method: 'POST',
         body: form
@@ -3118,6 +3181,7 @@ AbsolFileSystem.prototype.move = function (oldPath, newPath) {
     form.append('action', 'move');
     form.append('old_path', oldPath);
     form.append('new_path', newPath);
+    form.append('token', "aoexyfksk9s934irjfjsfi83f");
     return fetch(this.API_PREFIX + '/filesystem/writefile.php', {
         method: 'POST',
         body: form

@@ -23,6 +23,7 @@
  * @property {Object} [permissions] Backend-specific permission metadata.
  * @property {boolean} [readable] Whether the entry can be read.
  * @property {boolean} [writable] Whether the entry can be written.
+ * @property {boolean} [canAddFile] Whether a file can be created directly in this directory.
  * @property {boolean} [executable] Whether the entry can be executed.
  * @property {string} [version] Version label.
  * @property {string} [versionId] Backend version identifier.
@@ -112,6 +113,7 @@ export var SupportedStatFields = [
     'permissions',
     'readable',
     'writable',
+    'canAddFile',
     'executable',
     'version',
     'versionId',

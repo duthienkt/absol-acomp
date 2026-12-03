@@ -18,8 +18,6 @@ function UniversalFileViewer(opt) {
     this.stat = opt.stat;
     this.fileSystem = opt.fileSystem;
     this.fileInfo = fileInfoOf(this.stat);
-
-    console.log(this.fileInfo);
 }
 
 mixClass(UniversalFileViewer, Fragment);
