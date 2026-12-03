@@ -1,4 +1,15 @@
 <?php
+require_once './env.php';
+session_start();
+$writeable = false;
+if ((isset($_SESSION["auth"]) &&  $_SESSION["auth"] == md5(AUTH_PASSWORD)) || (isset($_POST["token"]) && $_POST["token"] == APP_TOKEN)) {
+   $writeable = true;
+}
+if (!$writeable) {
+    echo "Unauthorized".$_POST["token"];
+    exit(401);
+}
+
 chdir('..');
 $upload_dir =  '/tmp/upload_php';
 if (!file_exists($upload_dir)) {
