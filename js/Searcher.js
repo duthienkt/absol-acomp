@@ -456,7 +456,7 @@ SearchMenuInput.prototype.extendStyle.size= 'regular';
 SearchMenuInput.render = function () {
     return _({
         class: ['as-search-menu-input', 'as-empty'],
-        extendEvent:['pressmenu', 'stoptyping'],
+        extendEvent:['pressmenu', 'stoptyping','pressclear'],
         child: [
             {
                 tag: 'button',
@@ -465,8 +465,11 @@ SearchMenuInput.render = function () {
                     type: 'button',
                     'aria-label': 'Search options'
                 },
-                child: ['span.mdi.mdi-magnify',
-                    'span.mdi.mdi-menu-down']
+                child: [
+                    'span.mdi.mdi-magnify',
+                    { tag: SpinnerIco.tag, attr: { 'aria-hidden': 'true' } },
+                    'span.mdi.mdi-menu-down'
+                ]
             },
             {
                 tag: 'input',
@@ -490,6 +493,7 @@ SearchMenuInput.render = function () {
 };
 
 SearchMenuInput.property = {
+    waiting: SearchTextInput.property.waiting,
     value: {
         set: function (value) {
             this.$input.value = value == null ? '' : String(value);
@@ -521,6 +525,7 @@ SearchMenuInput.eventHandler.clickClearButton = function (event) {
     this.value = '';
     this.$input.focus();
     this.eventHandler.input(event);
+    this.emit('pressclear', {type:'pressclear', target: this, originalEvent: event}, this);
 };
 
 SearchMenuInput.eventHandler.clickMenuButton = function (event) {

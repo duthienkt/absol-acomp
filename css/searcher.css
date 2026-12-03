@@ -241,6 +241,18 @@
     display: inline-block;
 }
 
+.as-search-menu-input-menu-button > .as-spinner-ico {
+    width: 2em;
+    height: 2em;
+    margin: 0;
+    vertical-align: middle;
+}
+
+.as-search-menu-input:not(.as-waiting) .as-search-menu-input-menu-button > .as-spinner-ico,
+.as-search-menu-input.as-waiting .as-search-menu-input-menu-button > .mdi-magnify {
+    display: none;
+}
+
 .as-search-menu-input-menu-button > .mdi-menu-down {
     position: absolute;
     right: -0.25em;
@@ -294,4 +306,4 @@
     visibility: hidden;
 }
 
-/* TODO: Add menu popup and loading styles. */
+/* TODO: Add menu popup styles. */
