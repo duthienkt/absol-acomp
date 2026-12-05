@@ -106,7 +106,7 @@ function Finder() {
         .reduce((ac, cr) => {
             var name = cr.attr('name');
             ac[name] = cr;
-            if (cr.isSupportedEvent('select') && cr.items) {//ribbon button
+            if (cr.isSupportedEvent('select') && (cr.items || name === 'address_menu')) {
                 cr.on('select', (event) => {
                     this.execCommand(name, event.item.value, event.item);
                 });
@@ -306,26 +306,7 @@ Finder.render = function () {
                                             'aria-haspopup': 'menu',
                                             name: 'address_menu'
                                         },
-                                        props: {
-                                            icon: 'span.mdi.mdi-dots-horizontal',
-                                            items: [
-                                                {
-                                                    value: 'historyBack',
-                                                    text: LangSys.getText('txt_back'),
-                                                    icon: 'span.mdi.mdi-chevron-left'
-                                                },
-                                                {
-                                                    value: 'historyForward',
-                                                    text: LangSys.getText('txt_forward'),
-                                                    icon: 'span.mdi.mdi-chevron-right'
-                                                },
-                                                {
-                                                    value: 'reload',
-                                                    text: LangSys.getText('txt_reload'),
-                                                    icon: 'span.mdi.mdi-reload'
-                                                }
-                                            ]
-                                        }
+                                        props: { icon: 'span.mdi.mdi-dots-horizontal' }
                                     },
                                     {
                                         tag: SearchMenuInput,
@@ -1066,12 +1047,18 @@ FinderCommands.nav_collapse_all = {
 
 
 FinderCommands.historyBack = {
+    match: function () {
+        return !this.$commandButtons['historyBack'].disabled;
+    },
     exec: function () {
         return this.navCtrl.historyBack();
     }
 };
 
 FinderCommands.historyForward = {
+    match: function () {
+        return !this.$commandButtons['historyForward'].disabled;
+    },
     exec: function () {
         return this.navCtrl.historyNext();
     }
@@ -1090,6 +1077,12 @@ FinderCommands.reload = {
     }
 };
 
+FinderCommands.address_menu = {
+    exec: function (cmd) {
+        this.execCommand(cmd);
+    }
+};
+
 FinderCommands.content_view_as = {
     /***
      * @this Finder
@@ -1104,7 +1097,6 @@ FinderCommands.content_sort_by = {
      * @this Finder
      */
     exec: function (value, item) {
-        console.log(arguments)
         if (!item) return;
         var sortOrder = this.contentCtrl.sortOrder;
         sortOrder.field = item.field || sortOrder.field;
@@ -2464,8 +2456,40 @@ function NavigatorController(elt) {
     this.updateHistoryButtons();
     // this.itemViewAs = 'list_item';//
     this.itemViewAs = 'details';
+    this.elt.$commandButtons['address_menu'].items = this.getAddressMenuItems.bind(this);
 
 }
+
+NavigatorController.prototype.getAddressMenuItems = function () {
+    var items =  [
+        {
+            value: 'historyBack',
+            text: LangSys.getText('txt_back'),
+            icon: 'span.mdi.mdi-chevron-left'
+        },
+        {
+            value: 'historyForward',
+            text: LangSys.getText('txt_forward'),
+            icon: 'span.mdi.mdi-chevron-right'
+        },
+        {
+            value: 'reload',
+            text: LangSys.getText('txt_reload'),
+            icon: 'span.mdi.mdi-reload'
+        }
+    ];
+
+    items = items.filter(it=>{
+        var matched = true;
+        if (FinderCommands[it.value] && FinderCommands[it.value].match) {
+            matched = FinderCommands[it.value].match.call(this.elt);
+        }
+
+        return matched;
+    });
+
+    return items;
+};
 
 NavigatorController.prototype.updateHistoryButtons = function () {
     var buttons = this.elt.$commandButtons;
