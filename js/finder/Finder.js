@@ -2863,6 +2863,17 @@ function SearchController(elt) {
         }
     });
 
+    this.$searchText.on('change', ()=>{
+        var text = this.$searchText.value.trim();
+        if (this.elt.navCtrl.query === text) return;
+        if (text) {
+            this.search();
+        }
+        else {
+            this.stopSearch();
+        }
+    });
+
     this.$searchText.on('pressclear', event => {
         this.stopSearch();
     });
@@ -2978,7 +2989,6 @@ SearchController.prototype.stopSearch = function () {
 }
 
 SearchController.prototype.search = function () {
-    console.log('search')
     var session = randomIdent(10);
     this.session = session;
     this.elt.navCtrl.clearContent();
@@ -3047,5 +3057,6 @@ SearchController.prototype.search = function () {
         if (session !== this.session) return;
         this.$searchText.waiting = false;
     });
-
 };
+
+// SearchController.prototype.
