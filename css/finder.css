@@ -670,12 +670,16 @@
 }
 
 .as-finder.as-compact-mode .as-finder-address-bar {
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
 }
 
-.as-finder.as-compact-mode .as-finder-address-bar > .as-finder-history-ctn,
+.as-finder.as-compact-mode .as-finder-history-ctn > button[name="historyForward"],
 .as-finder.as-compact-mode .as-finder-address-bar > button[name="reload"] {
     display: none;
+}
+
+.as-finder.as-compact-mode .as-finder-history-ctn > button[name="historyBack"] {
+    border-radius: var(--default-radius);
 }
 
 .as-finder.as-compact-mode .as-finder-address-bar > .as-search-menu-input {

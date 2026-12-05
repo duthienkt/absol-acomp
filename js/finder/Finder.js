@@ -104,16 +104,6 @@ function Finder() {
         .reduce((ac, cr) => {
             var name = cr.attr('name');
             ac[name] = cr;
-            if (cr.isSupportedEvent('select') && (cr.items || name === 'address_menu')) {
-                cr.on('select', (event) => {
-                    this.execCommand(name, event.item.value, event.item);
-                });
-            }
-            else {
-                cr.on('click', () => {
-                    this.execCommand(name);
-                });
-            }
             return ac;
         }, {});
 
@@ -131,11 +121,12 @@ function Finder() {
     this.navCtrl = new NavigatorController(this);
     this.selectCtrl = isMobile ? new MobileSelectController(this) : new SelectController(this);
     this.uploadCtrl = new UploadController(this);
-    this.commandCtrl = new CommandController(this);
     this.folderDialog = new FolderDialog(this);
     this.searchCtrl = new SearchController(this);
     this.resizeCtrl = new ResizeController(this);
     this.contentCtrl = new ContentController(this);
+    this.commandCtrl = new CommandController(this);
+
 
     this.lcEmitter.on(EV_SIZE_CHANGED, () => {
         this.layoutCtrl.update();
@@ -1546,6 +1537,8 @@ LayoutController.prototype.ev_click = function (event) {
  */
 
 function CommandController(elt) {
+
+
     Object.keys(this.constructor.prototype).forEach(key => {
         if (key.startsWith('ev_')) {
             this[key] = this[key].bind(this);
@@ -1553,6 +1546,19 @@ function CommandController(elt) {
     });
 
     this.elt = elt;
+    Object.values(this.elt.$commandButtons).forEach(cr=>{
+        var name = cr.attr('name');
+        if (cr.isSupportedEvent('select') && (cr.items || name === 'address_menu')) {
+            cr.on('select', (event) => {
+                this.execCommand(name, event.item.value, event.item);
+            });
+        }
+        else {
+            cr.on('click', () => {
+                this.execCommand(name);
+            });
+        }
+    });
     this.$normalActionCtn = this.elt.$nomalActionCtn;
     this.commands = Object.assign({}, this.elt.commands);
     this.buttonNames = ['upload', 'view', 'download', 'move', 'rename', 'delete'];
@@ -2405,11 +2411,11 @@ function NavigatorController(elt) {
 
 NavigatorController.prototype.getAddressMenuItems = function () {
     var items =  [
-        {
-            value: 'historyBack',
-            text: LangSys.getText('txt_back'),
-            icon: 'span.mdi.mdi-chevron-left'
-        },
+        // {
+        //     value: 'historyBack',
+        //     text: LangSys.getText('txt_back'),
+        //     icon: 'span.mdi.mdi-chevron-left'
+        // },
         {
             value: 'historyForward',
             text: LangSys.getText('txt_forward'),
