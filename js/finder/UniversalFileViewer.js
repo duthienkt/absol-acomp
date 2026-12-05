@@ -6,10 +6,11 @@ import { mixClass, quickAssign } from "absol/src/HTML5/OOP";
 import { fileInfoOf, loadArtplayer, loadHighlightJS, loadShowdown } from "../utils";
 import ExtIcons from "../../assets/exticons/catalog.json";
 import MessageInput from "../messageinput/MessageInput";
+import AbsolFileSystem from "./AbsolFileSystem";
 
 /**
  * @extends {Fragment}
- * @param {{stat: FileStat, fileSystem: FinderFileSystem, zIndex?}}opt
+ * @param {{stat: FileStat, fileSystem: FinderFileSystem, zIndex?, fileInfo?}}opt
  * @constructor
  */
 function UniversalFileViewer(opt) {
@@ -17,7 +18,7 @@ function UniversalFileViewer(opt) {
     this.opt = opt;
     this.stat = opt.stat;
     this.fileSystem = opt.fileSystem;
-    this.fileInfo = fileInfoOf(this.stat);
+    this.fileInfo = opt.fileInfo || fileInfoOf(this.stat);
 }
 
 mixClass(UniversalFileViewer, Fragment);
@@ -117,6 +118,7 @@ UniversalFileViewer.prototype.findVideoSubtitle = function () {
     var extensionIndex = fileName.lastIndexOf('.');
     var stem = extensionIndex < 0 ? fileName : fileName.slice(0, extensionIndex);
     var parentPath = directory === '/' ? directory : directory.slice(0, -1);
+
     function readSubtitle(candidate) {
         return Promise.resolve(fileSystem.stat(directory + candidate.name)).then(stat => {
             if (stat && !stat.isDirectory && stat.url) {
@@ -261,9 +263,9 @@ UniversalFileViewer.prototype.viewHandlers.iframe = function (url) {
  */
 UniversalFileViewer.prototype.viewHandlers.text = function () {
     this.$view = _({
-        style:{
-            overflow:'auto',
-            background:'white',
+        style: {
+            overflow: 'auto',
+            background: 'white',
             maxWidth: 'calc(90vw - 80px)',
             minWidth: '300px',
             maxHeight: 'calc(90vh - 180px)',
@@ -348,4 +350,45 @@ export function openUniversalFileViewerWindow(opt) {
     modalElt.addTo(document.body);
     viewer.start();
     return resolver.promise;
+}
+
+
+export function openLocalFileViewerWindow(opt) {
+    opt = Object.assign({}, opt);
+    var file = opt.file;//only support file or blob, not support blob-url
+    opt.fileInfo = fileInfoOf(file);
+    opt.stat = {
+        displayName: file.name
+    };
+    var url;
+    var sync = Promise.withResolvers();
+    var fileName, fileSystem;
+    var filePath;
+    if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(opt.fileInfo.type)) {
+        fileName = 'T' + Math.floor(new Date().getTime() / 1000) + "_" + file.name;
+        filePath = '/html/temp/' + fileName;
+        fileSystem = new AbsolFileSystem();
+        fileSystem.writeFile(filePath, file).then(() => {
+            opt.fileInfo.url = fileSystem.filePath2Url(filePath);
+            sync.resolve(true);
+        }, () => {
+            sync.resolve(false);
+        });
+        //need to upload to temp
+    }
+    else {
+        url = URL.createObjectURL(file);
+        opt.fileInfo.url = url;
+        sync.resolve(true);
+    }
+
+    return sync.promise.then(() => openUniversalFileViewerWindow(opt)).then(() => {
+        if (fileSystem && filePath) {
+            fileSystem.unlink(filePath);
+        }
+        else if (url) {
+            URL.revokeObjectURL(url);
+        }
+    });
+    // var fileSystem = new AbsolFileSystem();
 }
