@@ -169,6 +169,10 @@
 
 }
 
+.as-finder-action-right {
+    white-space: nowrap;
+}
+
 .as-finder-action-right > *:not(:first-child) {
     margin-left: var(--distance-2);
 }
@@ -245,20 +249,17 @@
 }
 
 
-.as-finder-normal-action-button-ctn,
-.as-finder-tiny-action-button-ctn {
+.as-finder-normal-action-button-ctn {
     flex-grow: 1;
     /*white-space: nowrap;*/
     /*max-width: calc(100% - 50px);*/
     /*overflow: hidden;*/
 }
 
-.as-finder-normal-action-button-ctn > button:not(:last-child),
-.as-finder-tiny-action-button-ctn > button:not(:last-child) {
+.as-finder-normal-action-button-ctn > button:not(:last-child) {
     margin-right: 10px;
 }
 
-.as-finder-tiny-action-button-ctn button,
 .as-finder-content-header button:not(.as-ribbon-button) {
     background-color: transparent;
     border: none;
@@ -274,24 +275,6 @@
     height: 30px;
 }
 
-
-.as-finder-tiny-action-button-ctn button span {
-    font-size: 1.3em;
-}
-
-.as-finder-tiny-action-button-ctn button:hover {
-    color: var(--as-transparent-button-text-hover-color);
-}
-
-.as-finder-tiny-action-button-ctn button:active {
-    color: var(--as-transparent-button-text-active-color);
-}
-
-
-.as-action-button-minimized .as-finder-normal-action-button-ctn,
-.as-finder:not(.as-action-button-minimized) .as-finder-tiny-action-button-ctn {
-    visibility: hidden;
-}
 
 .as-finder[data-selected-file-count="0"] .as-finder-header button[name="view"],
 .as-finder[data-selected-file-count="0"] .as-finder-header button[name="delete"],

@@ -11,7 +11,6 @@ import ext2MineType from "absol/src/Converter/ext2MineType";
 import {
     fileInfoOf,
     findMaxZIndex,
-    measureText,
     openFileDialog,
     openYesNoQuestionDialog,
     vScrollIntoView
@@ -83,7 +82,6 @@ function Finder() {
 
     this.domSignal = new DomSignal(_('attachhook').addTo(this));
     this.$nomalActionCtn = $('.as-finder-normal-action-button-ctn', this);
-    this.$tinyActionCtn = $('.as-finder-tiny-action-button-ctn', this);
 
     this.$navCtn = $('.as-finder-nav-ctn', this);
     this.$nav = $(ExpGroup.tag, this.$navCtn);
@@ -319,9 +317,6 @@ Finder.render = function () {
                                 child: [
                                     {
                                         class: 'as-finder-normal-action-button-ctn',
-                                    },
-                                    {
-                                        class: 'as-finder-tiny-action-button-ctn'
                                     },
                                     {
                                         class: 'as-finder-action-right',
@@ -1458,8 +1453,7 @@ function LayoutController(elt) {
      * @type {Finder}
      */
     this.elt = elt;
-    this.actionButtonWidth = 0;
-    this.elt.domSignal.on('requestUpdateActionButtonSize', this.updateActionButtonSize.bind(this));
+    this.elt.domSignal.on('requestUpdateActionButtonSize', this.update.bind(this));
     this.elt.on('click', this.ev_click.bind(this))
 }
 
@@ -1495,15 +1489,6 @@ LayoutController.prototype.checkMode = function () {
 
 LayoutController.prototype.requestUpdateActionButtonSize = function () {
     this.elt.domSignal.emit('requestUpdateActionButtonSize');
-};
-
-LayoutController.prototype.updateActionButtonSize = function () {
-    var font = this.elt.$nomalActionCtn.getComputedStyleValue('font');
-    var fontSize = this.elt.$nomalActionCtn.getFontSize();
-    this.actionButtonWidth = Array.prototype.reduce.call(this.elt.$nomalActionCtn.childNodes, (ac, cr) => {
-        return ac + Math.max(110, 0.715 * fontSize * 2 + measureText(cr.text, font).width) + 10;
-    }, 60);
-    this.update();
 };
 
 LayoutController.prototype.updateDetailsHeader = function () {
@@ -1545,16 +1530,6 @@ LayoutController.prototype.update = function () {
     //         this.elt.removeClass('as-nav-open');
     //     }
     // }
-    // if (this.elt.hasClass('as-action-button-minimized')) {
-    //     if (this.actionButtonWidth <= bound.width) {
-    //         this.elt.removeClass('as-action-button-minimized');
-    //     }
-    // }
-    // else {
-    //     if (this.actionButtonWidth > bound.width) {
-    //         this.elt.addClass('as-action-button-minimized');
-    //     }
-    // }
     this.updateDetailsHeader();
 };
 
@@ -1579,7 +1554,6 @@ function CommandController(elt) {
 
     this.elt = elt;
     this.$normalActionCtn = this.elt.$nomalActionCtn;
-    this.$tinyActionCtn = this.elt.$tinyActionCtn;
     this.commands = Object.assign({}, this.elt.commands);
     this.buttonNames = ['upload', 'view', 'download', 'move', 'rename', 'delete'];
     this.folderMenuItemNames = ['upload_to_folder', 'move_dir'];
@@ -1618,23 +1592,6 @@ CommandController.prototype.updateButtons = function () {
     });
     this.$normalActionCtn.addChild(buttons);
 
-    buttons = this.buttonNames.map(name => {
-        var desc = this.commands[name] || {};
-        return _({
-            tag: 'button',
-            class: 'as-transparent-button',
-            attr: { name: name },
-            child: desc.icon,
-            on: {
-                click: () => {
-                    this.execCommand(name);
-                }
-            }
-        });
-    });
-    this.$tinyActionCtn.addChild(buttons);
-
-
     this.elt.layoutCtrl.requestUpdateActionButtonSize();
 };
 
@@ -1660,11 +1617,10 @@ CommandController.prototype.addCommand = function (name, desc) {
  */
 CommandController.prototype.addButton = function (name, bf) {
     var idx = this.buttonNames.indexOf(bf);
-    var bfElt, smallBfElt;
+    var bfElt;
     if (idx >= 0) {
         this.buttonNames.splice(idx, 0, name);
         bfElt = $(`button[name="${name}"]`, this.$normalActionCtn);
-        smallBfElt = $(`button[name="${name}"]`, this.$tinyActionCtn);
     }
     else {
         this.buttonNames.push(name);
@@ -1686,19 +1642,6 @@ CommandController.prototype.addButton = function (name, bf) {
             }
         }
     }), bfElt);
-
-    this.$tinyActionCtn.addChild(_({
-        tag: 'button',
-        class: 'as-transparent-button',
-        attr: { name: name },
-        child: desc.icon,
-        on: {
-            click: () => {
-                this.execCommand(name);
-            }
-        }
-    }), smallBfElt);
-
 
     this.elt.layoutCtrl.requestUpdateActionButtonSize();
 };
