@@ -16,7 +16,6 @@ import {
     openYesNoQuestionDialog,
     vScrollIntoView
 } from "../utils";
-import { randomArbitrary } from "absol/src/Math/random";
 import TaskManager from "absol/src/AppPattern/TaskManager";
 import Modal from "../Modal";
 import MessageDialog from "../MessageDialog";
@@ -47,7 +46,8 @@ import IconButton from "../IconButton";
 import LangSys from "absol/src/HTML5/LanguageSystem";
 import "../MutiLanguageExt";
 import TextMeasure from "../TextMeasure";
-import { FinderFileSystem, StatFieldDefinitions } from "./FinderAbstraction";
+import { StatFieldDefinitions } from "./FinderAbstraction";
+import AbsolFileSystem from "./AbsolFileSystem";
 import { revokeResource } from "absol/src/DataStructure/Object";
 import noop from "absol/src/Code/noop";
 import { openUniversalFileViewerWindow } from "./UniversalFileViewer";
@@ -100,7 +100,7 @@ function Finder() {
         .concat($$(FlexiconButton.tag, this.$actionBar))
         .concat($$(RibbonSplitButton.tag, this.$actionBar))
         .concat($$(IconButton.tag, this.$actionBar))
-        .concat($$(IconButton.tag, this.$addressBar))
+        .concat($$(IconButton.tag, this.$addressBar).filter(button => button.hasAttribute('name')))
         .concat($$('.as-finder-search-footer button', this))
         .concat($$('.as-finder-search-header button', this))
         .reduce((ac, cr) => {
@@ -254,6 +254,14 @@ Finder.render = function () {
                                 class: 'as-finder-address-bar',
                                 child: [
                                     {
+                                        tag: IconButton,
+                                        style: { size: 'regular', variant: 'neutral' },
+                                        attr: {
+                                            name: 'nav_toggle',
+                                        },
+                                        props: { icon: 'span.mdi.mdi-menu' }
+                                    },
+                                    {
                                         class: 'as-finder-history-ctn',
                                         child: [
                                             {
@@ -288,6 +296,36 @@ Finder.render = function () {
                                     {
                                         class: 'as-finder-address-ctn',
                                         child: PathMenu
+                                    },
+                                    {
+                                        tag: IconButton,
+                                        class: 'as-finder-address-menu',
+                                        style: { size: 'regular', variant: 'neutral' },
+                                        attr: {
+                                            'aria-label': ['txt_back', 'txt_forward', 'txt_reload'].map(key => LangSys.getText(key)).join(', '),
+                                            'aria-haspopup': 'menu',
+                                            name: 'address_menu'
+                                        },
+                                        props: {
+                                            icon: 'span.mdi.mdi-dots-horizontal',
+                                            items: [
+                                                {
+                                                    value: 'historyBack',
+                                                    text: LangSys.getText('txt_back'),
+                                                    icon: 'span.mdi.mdi-chevron-left'
+                                                },
+                                                {
+                                                    value: 'historyForward',
+                                                    text: LangSys.getText('txt_forward'),
+                                                    icon: 'span.mdi.mdi-chevron-right'
+                                                },
+                                                {
+                                                    value: 'reload',
+                                                    text: LangSys.getText('txt_reload'),
+                                                    icon: 'span.mdi.mdi-reload'
+                                                }
+                                            ]
+                                        }
                                     },
                                     {
                                         tag: SearchMenuInput,
@@ -1431,8 +1469,37 @@ function LayoutController(elt) {
     this.actionButtonWidth = 0;
     this.elt.domSignal.on('requestUpdateActionButtonSize', this.updateActionButtonSize.bind(this));
     this.elt.on('click', this.ev_click.bind(this))
-
 }
+
+
+LayoutController.prototype.compactBreakpoint = 800;
+
+LayoutController.prototype.compactToNormalLayout = function () {
+    console.log('compactToNormalLayout');
+    this.elt.removeClass('as-compact-mode');
+};
+
+LayoutController.prototype.normalToCompactLayout = function () {
+    console.log('normalToCompactLayout')
+    this.elt.addClass('as-compact-mode');
+};
+
+
+LayoutController.prototype.checkMode = function () {
+    this.bound = this.elt.getBoundingClientRect();
+    //this.bound.width === this.compactBreakpoint : not change for anti-flicker
+    if (this.elt.hasClass('as-compact-mode')) {
+        if (this.bound.width > this.compactBreakpoint) {
+            this.compactToNormalLayout();
+        }
+    }
+    else {
+        if (this.bound.width < this.compactBreakpoint) {
+            this.normalToCompactLayout();
+        }
+    }
+};
+
 
 LayoutController.prototype.requestUpdateActionButtonSize = function () {
     this.elt.domSignal.emit('requestUpdateActionButtonSize');
@@ -1471,12 +1538,9 @@ LayoutController.prototype.updateDetailsHeader = function () {
 
 };
 
-LayoutController.prototype.updateLayoutType = function () {
-
-};
 
 LayoutController.prototype.update = function () {
-    this.updateLayoutType();
+    this.checkMode();
     this.updateDetailsHeader();
     var bound = this.elt.getBoundingClientRect();
     // if (bound.width < 500) {
@@ -2477,7 +2541,7 @@ NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
                             }
                         },
                         press: () => {
-                            if (this.path !== nodePath){
+                            if (this.path !== nodePath) {
                                 this.elt.searchCtrl.stopSearch();
                                 this.viewDir(nodePath);
                             }
@@ -2515,8 +2579,8 @@ NavigatorController.prototype.reload = function (fromPath, autoOpen) {
     });
     var expNode;
     if (autoOpen) {
-        res = res.then(() => {
-            expNode = $('exptree', this.$treeByPath[fromPath || '..']);
+        res = res.then(() => {//todo: load tree to current path
+            expNode = $('exptree', this.$treeByPath[this.path] || this.$treeByPath[fromPath || '..']);
             this.viewDir(expNode.path);
         });
     }
@@ -2960,235 +3024,4 @@ SearchController.prototype.search = function () {
         this.$searchText.waiting = false;
     });
 
-};
-
-
-/***
- * @extends FinderFileSystem
- * @constructor
- */
-function AbsolFileSystem() {
-    FinderFileSystem.apply(this, arguments);
-    this.sync = Promise.resolve();
-    this.cache = { readDir: {}, stats: {} };
-    this.taskMng = new TaskManager({ limit: 4 });
-}
-
-OOP.mixClass(AbsolFileSystem, FinderFileSystem);
-
-AbsolFileSystem.prototype.supportedStatFields = [
-    'name',
-    'displayName',
-    'size',
-    'path',
-    'isDirectory',
-    'mtime',
-    'readable',
-    'writable',
-    'url'
-];
-
-
-AbsolFileSystem.prototype.API_PREFIX = location.href.indexOf('localhost') >= 0 ? 'https://absoljs.dev' : '';
-
-AbsolFileSystem.prototype.clearCache = function () {
-    this.cache = { readDir: {}, stats: {} };
-};
-
-AbsolFileSystem.prototype.filePath2Url = function (path) {
-    if (path.startsWith('/html')) return path.replace('/html', this.API_PREFIX || location.origin);
-    else if (path.startsWith('/Documents')) return path.replace('/Documents', this.API_PREFIX || location.origin);
-}
-
-AbsolFileSystem.prototype.readDir = function (path) {
-    this.sync = this.sync.then(() => {
-        if (this.cache.readDir[path || '..']) return this.cache.readDir[path || '..'];
-        return fetch(this.API_PREFIX + '/filesystem/ls.php', {
-            method: 'POST',
-            cache: "no-cache",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                path: path,
-                token: "aoexyfksk9s934irjfjsfi83f"
-            })
-        }).then(res => res.json()).then(res => {
-            res = res.filter(c => c.path.startsWith('/html') || c.path.startsWith('/Documents'));
-            res.forEach(c => {
-                c.name = c.path.split('/').pop();
-                c.url = this.filePath2Url(c.path);
-            });
-            this.cache.readDir[path || '..'] = res.map(c => c.name);
-            res.forEach(c => {
-                this.cache.stats[c.path] = c;
-            });
-
-        }).then(() => {
-            return this.cache.readDir[path || '..'];
-        });
-    });
-    return this.sync;
-};
-
-AbsolFileSystem.prototype.stat = function (path) {
-    return this.sync.then(() => {
-        path = path || '';
-        if (this.cache.stats[path || '..']) return this.cache.stats[path || '..'];
-        var dir = path.split('/');
-        dir.pop();
-        dir = dir.join('/');
-        return this.readDir(dir).then(() => {
-            return this.cache.stats[path || '..'];
-        })
-    });
-}
-
-/***
- *
- * @param file
- * @param {File|Blob}data
- * @param {function(done: number):void=}onProcess
- */
-AbsolFileSystem.prototype.writeFile = function (file, data, onProcess) {
-    if (file.toLowerCase().endsWith('.php')) file += '.txt';
-    var folderPath = file.split('/');
-    folderPath.pop();
-    folderPath = folderPath.join('/');
-    delete this.cache.readDir[folderPath];
-    var prefix = ['file', new Date().getTime(), randomArbitrary(0, 1000000) >> 0].join('_');
-    var parts = [];
-    var chuck_limit = 2 << 20;
-    var partName;
-    var fileSize = data.size;
-    var fileStartOffset = 0;
-    var fileEndOffset = 0;
-
-    var idx = 0;
-    var syncs = [];
-    var syncDone = 0;
-
-    var bundle;
-    var began = false;
-    var handle = bundle => {
-        return new Promise(rs => {
-            this.taskMng.requestTask((finishTask, bundle) => {
-                if (typeof onProcess === "function" && !began) {
-                    began = true;
-                    onProcess(syncDone / (syncs.length || 1));
-                }
-                var form = new FormData();
-                form.append('action', 'upload_part');
-                form.append('fileUpload', bundle.file, bundle.name);
-                form.append('token', "aoexyfksk9s934irjfjsfi83f");
-                fetch(this.API_PREFIX + '/filesystem/writefile.php', {
-                    method: 'POST',
-                    body: form
-                }).then(res => res.text()).then(text => {
-                    if (text !== 'OK') throw new Error(text);
-                    syncDone++;
-                    if (typeof onProcess === "function") {
-                        onProcess(syncDone / (syncs.length || 1));
-                    }
-                    rs(location.origin);
-                    finishTask();
-                });
-            }, bundle);
-        })
-    }
-    while (fileStartOffset < fileSize) {
-        fileEndOffset = Math.min(fileStartOffset + chuck_limit, fileSize);
-        partName = prefix + '.p' + idx;
-        parts.push(partName);
-        bundle = {
-            file: data.slice(fileStartOffset, fileEndOffset),
-            idx: idx,
-            name: partName
-        };
-        idx++;
-        fileStartOffset = fileEndOffset;
-        syncs.push(handle(bundle));
-    }
-
-    return Promise.all(syncs).then(() => {
-        var form = new FormData();
-        form.append('action', 'join_parts');
-        form.append('parts', parts.join(';'));
-        form.append('path', file);
-        form.append('token', "aoexyfksk9s934irjfjsfi83f");
-        fetch(this.API_PREFIX + '/filesystem/writefile.php', {
-            method: 'POST',
-            body: form
-        }).then(res => res.text()).then(text => {
-            if (text !== 'OK') throw new Error(text);
-        });
-    });
-};
-
-AbsolFileSystem.prototype.unlink = function (path) {
-    var folderPath = path.split('/');
-    folderPath.pop();
-    folderPath = folderPath.join('/');
-    delete this.cache.readDir[folderPath];
-    var form = new FormData();
-    form.append('action', 'delete_files');
-    form.append('paths', path);
-    form.append('token', "aoexyfksk9s934irjfjsfi83f");
-    return fetch(this.API_PREFIX + '/filesystem/writefile.php', {
-        method: 'POST',
-        body: form
-    }).then(res => res.text()).then(text => {
-        if (text !== 'OK') throw new Error(text);
-    });
-};
-
-
-AbsolFileSystem.prototype.rename = function (path, name) {
-    var folderPath = path.split('/');
-    folderPath.pop();
-    folderPath = folderPath.join('/');
-    var form = new FormData();
-    form.append('action', 'rename');
-    form.append('path', path);
-    form.append('new_name', name);
-    form.append('token', "aoexyfksk9s934irjfjsfi83f");
-    return fetch(this.API_PREFIX + '/filesystem/writefile.php', {
-        method: 'POST',
-        body: form
-    }).then(res => res.text()).then(text => {
-        if (text !== 'OK') throw new Error(text);
-        var newPath = folderPath + '/' + name;
-        delete this.cache.readDir[folderPath];
-        delete this.cache.stats[path];
-        return {
-            url: newPath.replace('/html', this.API_PREFIX || location.origin),
-            path: newPath,
-            name: name
-        }
-    });
-
-};
-
-
-AbsolFileSystem.prototype.move = function (oldPath, newPath) {
-    var oldFolderPath = oldPath.split('/');
-    oldFolderPath.pop();
-    oldFolderPath = oldFolderPath.join('/');
-    var newFolderPath = newPath.split('/');
-    newFolderPath.pop();
-    newFolderPath = newFolderPath.join('/');
-    var form = new FormData();
-    form.append('action', 'move');
-    form.append('old_path', oldPath);
-    form.append('new_path', newPath);
-    form.append('token', "aoexyfksk9s934irjfjsfi83f");
-    return fetch(this.API_PREFIX + '/filesystem/writefile.php', {
-        method: 'POST',
-        body: form
-    }).then(res => res.text()).then(text => {
-        if (text !== 'OK') throw new Error(text);
-        delete this.cache.readDir[oldFolderPath];
-        delete this.cache.readDir[newFolderPath];
-        delete this.cache.stats[oldPath];
-    });
 };

@@ -29,27 +29,18 @@
     grid-template-rows: minmax(0, 1fr);
 }
 
-
-.as-finder.as-compact-mode {
-    --finder-header-height: 0;
-}
-
-.as-finder.as-compact-mode .as-finder-header {
-    display: none;
-}
-
 .as-finder-address-bar {
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: max-content max-content minmax(0, 1fr) minmax(0, max-content);
     align-items: center;
     gap: var(--distance-3);
+    min-width: 0;
 }
-
 
 .as-finder-address-ctn {
     border: 1px solid var(--finder-border-color);
-    height: var(--default-size);
-    flex-grow: 1;
+    min-width: 0;
+    min-height: var(--default-size);
     box-sizing: border-box;
     border-radius: var(--default-radius);
 }
@@ -81,6 +72,7 @@
     display: grid;
     grid-template-rows: auto 1fr;
     box-sizing: border-box;
+    background-color: white;
 
 }
 
@@ -129,6 +121,7 @@
 .as-finder-search-body {
     padding: 10px 5px;
     box-sizing: border-box;
+    background-color: white;
 }
 
 
@@ -165,6 +158,7 @@
     padding: var(--distance-4);
     grid-template-rows: auto auto 1fr;
     --details-template-columns: auto 1fr auto auto;
+    box-sizing: border-box;
 }
 
 .as-finder-content-header {
@@ -191,6 +185,7 @@
 
 .as-finder-body[data-view-as="details"] {
     grid-template-rows: auto auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .as-finder-body[data-view-as="details"] .as-finder-details-header {
@@ -204,7 +199,7 @@
     align-items: center;
     line-height: 1.8;
     gap: 6px;
-    padding-left:4px;
+    padding-left: 4px;
     padding-right: 4px;
     border-bottom: 1px solid #ddd;
     height: 2em;
@@ -212,7 +207,7 @@
 }
 
 
-.as-finder-details-header >div {
+.as-finder-details-header > div {
     position: relative;
     height: 2em;
     cursor: default;
@@ -220,20 +215,20 @@
     display: flex;
 }
 
-.as-finder-details-header >div>span:first-child {
+.as-finder-details-header > div > span:first-child {
     flex-grow: 1;
 }
 
-.as-finder-details-header >div[name="displayName"] {
+.as-finder-details-header > div[name="displayName"] {
     grid-column: span 2;
     padding-left: 24px;
 }
 
-.as-finder-details-header >div:active {
+.as-finder-details-header > div:active {
     background-color: #eee;
 }
 
-.as-finder-details-header >div:not(:last-child)::after {
+.as-finder-details-header > div:not(:last-child)::after {
     content: "";
     display: block;
     position: absolute;
@@ -641,6 +636,93 @@
     text-align: right;
 }
 
-.as-file-thumbnail:not([data-display-mode="details"]) .as-file-thumbnail-external-field{
+.as-file-thumbnail:not([data-display-mode="details"]) .as-file-thumbnail-external-field {
     display: none;
+}
+
+/**** compact mode ********/
+
+.as-finder.as-compact-mode .as-finder-layout {
+    display: block;
+    position: relative;
+}
+
+.as-finder.as-compact-mode {
+    --finder-header-height: 0;
+}
+
+.as-finder.as-compact-mode .as-finder-header {
+    display: none;
+}
+
+.as-finder.as-compact-mode .as-finder-nav-ctn,
+.as-finder.as-compact-mode .as-finder-body {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.as-finder.as-compact-mode .as-finder-nav-ctn {
+    z-index: 100;
+    transition: left 0.2s ease;
+}
+
+.as-finder.as-compact-mode:not(.as-nav-open) .as-finder-nav-ctn {
+    left: -100%;
+}
+
+.as-finder.as-compact-mode .as-finder-details-header {
+    display: none;
+}
+
+.as-finder.as-compact-mode .as-finder-body[data-view-as="details"] {
+    grid-template-rows: auto auto 1fr;
+}
+
+.as-finder:not(.as-compact-mode) .as-finder-address-bar > button[name="nav_toggle"],
+.as-finder:not(.as-compact-mode) .as-finder-address-bar > .as-finder-address-menu {
+    display: none;
+}
+
+.as-finder.as-compact-mode .as-finder-address-bar {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+.as-finder.as-compact-mode .as-finder-address-bar > .as-finder-history-ctn,
+.as-finder.as-compact-mode .as-finder-address-bar > button[name="reload"] {
+    display: none;
+}
+
+.as-finder.as-compact-mode .as-finder-address-bar > .as-search-menu-input {
+    grid-column: 1 / -1;
+}
+
+/***************** UNIVERSAL FILE VIEWER ***************************/
+
+.as-universal-file-viewer-code .hljs-keyword,
+.as-universal-file-viewer-code .hljs-selector-tag {
+    color: #7c3aed;
+}
+
+.as-universal-file-viewer-code .hljs-string,
+.as-universal-file-viewer-code .hljs-regexp {
+    color: #166534;
+}
+
+.as-universal-file-viewer-code .hljs-comment {
+    color: #64748b;
+}
+
+.as-universal-file-viewer-code .hljs-number,
+.as-universal-file-viewer-code .hljs-literal {
+    color: #9a3412;
+}
+
+.as-universal-file-viewer-code .hljs-title,
+.as-universal-file-viewer-code .hljs-attr,
+.as-universal-file-viewer-code .hljs-name,
+.as-universal-file-viewer-code .hljs-built_in {
+    color: #1d4ed8;
 }
