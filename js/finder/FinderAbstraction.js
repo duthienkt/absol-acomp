@@ -14,6 +14,7 @@
  * @property {boolean} isDirectory Whether the entry is a directory.
  * @property {boolean} [isSymbolicLink] Whether the entry is a symbolic link.
  * @property {Date|number} [createdDate] Creation date or timestamp.
+ * @property {Date|number} [createdTime] Creation time as a Unix timestamp in seconds.
  * @property {number} [mtime] Last modification time as a Unix timestamp in seconds.
  * @property {Date|number} [modifiedDate] Last modification date or timestamp.
  * @property {Date|number} [accessedDate] Last access date or timestamp.
@@ -64,6 +65,7 @@ export var StatFieldDefinitions = {
     isDirectory: { label: 'txt_is_directory', type: 'boolean', internal: true },
     isSymbolicLink: { label: 'txt_is_symbolic_link', type: 'boolean' },
     createdDate: { label: 'txt_created_date', type: 'date' },
+    createdTime: { label: 'txt_created_time', type: 'date_time', viewable: true },
     mtime: { label: 'txt_mtime', type: 'date_time', viewable: true },
     modifiedDate: { label: 'txt_modified_date', type: 'date' },
     accessedDate: { label: 'txt_accessed_date', type: 'date' },
@@ -105,6 +107,7 @@ export var SupportedStatFields = [
     'isSymbolicLink',
     'mtime',
     'createdDate',
+    'createdTime',
     'modifiedDate',
     'accessedDate',
     'statusChangedDate',

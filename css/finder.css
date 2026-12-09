@@ -106,6 +106,11 @@
     flex-grow: 1;
 }
 
+.as-finder-nav-header-right {
+    flex-grow: 1;
+    text-align: right;
+}
+
 .as-finder-nav-header-right button {
     height: 100%;
     width: 30px;
@@ -155,7 +160,7 @@
 .as-finder-body {
     position: relative;
     display: grid;
-    padding: var(--distance-4);
+    padding: var(--distance-2) var(--distance-4);
     grid-template-rows: auto auto 1fr;
     --details-template-columns: auto 1fr auto auto;
     box-sizing: border-box;
@@ -281,9 +286,7 @@
 .as-finder:not([data-selected-folder-count="0"]) .as-finder-header button[name="delete"],
 .as-finder[data-selected-file-count="0"] .as-finder-header button[name="download"],
 .as-finder[data-selected-file-count="0"][data-selected-folder-count="0"] .as-finder-header button[name="move"],
-.as-finder:not([data-selected-file-count="1"][data-selected-folder-count="0"]) .as-finder-header button[name="rename"],
-.as-finder:not(.as-mini-layout) .as-finder-content-header button[name="nav_toggle"],
-.as-finder:not(.as-mini-layout) .as-finder-nav-ctn button[name="nav_toggle"] {
+.as-finder:not([data-selected-file-count="1"][data-selected-folder-count="0"]) .as-finder-header button[name="rename"] {
     display: none;
 }
 
@@ -625,6 +628,14 @@
 
 /**** compact mode ********/
 
+.as-finder:not(.as-compact-mode) .as-finder-normal-action-button-ctn > button[name="actions"] {
+    display: none;
+}
+
+.as-finder.as-compact-mode .as-finder-normal-action-button-ctn > button.as-action-button:not([name="actions"]) {
+    display: none;
+}
+
 .as-finder.as-compact-mode .as-finder-layout {
     display: block;
     position: relative;
@@ -673,6 +684,10 @@
     grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
 }
 
+.as-finder:not(.as-compact-mode) .as-finder-nav-ctn button[name="nav_close"] {
+    display: none;
+}
+
 .as-finder.as-compact-mode .as-finder-history-ctn > button[name="historyForward"],
 .as-finder.as-compact-mode .as-finder-address-bar > button[name="reload"] {
     display: none;
@@ -684,6 +699,11 @@
 
 .as-finder.as-compact-mode .as-finder-address-bar > .as-search-menu-input {
     grid-column: 1 / -1;
+}
+
+.as-finder.as-compact-mode .as-finder-nav-header {
+    height: auto;
+    padding: var(--distance-2) var(--distance-4);
 }
 
 /***************** UNIVERSAL FILE VIEWER ***************************/

@@ -2,7 +2,7 @@ import ACore, { _, $ } from "../../ACore";
 import { fileInfoOf, fileSize2Text } from "../utils";
 import ExtIcons from "../../assets/exticons/catalog.json";
 import MessageInput from "../messageinput/MessageInput";
-import { formatDateTime } from "absol/src/Time/datetime";
+import { formatDateTime, implicitDate } from "absol/src/Time/datetime";
 import TextMeasure from "../TextMeasure";
 
 var thumbnailCache = {};
@@ -243,14 +243,19 @@ FileThumbnail.prototype._updateThumbnail = function () {
 FileThumbnail.prototype.externalFieldHandlers = {};
 
 FileThumbnail.prototype.externalFieldHandlers.mtime = function (value, ctn) {
-    ctn.innerText = formatDateTime(new Date(value * 1000), 'dd/MM/yyyy HH:mm');
+    value = implicitDate(value);
+    if (!value) return;
+    ctn.innerText = formatDateTime(value, 'dd/MM/yyyy HH:mm');
 };
+
+FileThumbnail.prototype.externalFieldHandlers.createdTime = FileThumbnail.prototype.externalFieldHandlers.mtime;
 
 FileThumbnail.prototype.externalFieldHandlers.size = function (value, ctn) {
     if (this.isDirectory) ctn.innerText = '';
     else
         ctn.innerText = fileSize2Text(value);
 };
+
 
 FileThumbnail.prototype._updateExternalFields = function () {
     var fields = this.externalFields;
@@ -262,7 +267,7 @@ FileThumbnail.prototype._updateExternalFields = function () {
     while (this.$externalFields.length > fields.length) {
         this.$externalFields.pop().remove();
     }
-    var stat = Object.assign({},this.stat , this._valueInfo);
+    var stat = Object.assign({}, this.stat, this._valueInfo);
     for (var i = 0; i < fields.length; i++) {
         ctn = this.$externalFields[i];
         var field = fields[i];
@@ -285,8 +290,22 @@ FileThumbnail.prototype.getDetailWidths = function () {
     });
     texts = texts.concat(extTexts);
     return texts.map(txt => {
-        return Math.ceil(TextMeasure.measureWidth(txt, TextMeasure.FONT_ROBOTO, 14));
+        return Math.ceil(TextMeasure.measureWidth(txt || '', TextMeasure.FONT_ROBOTO, 14));
     });
+};
+
+FileThumbnail.prototype.getColumnWidths = function () {
+    var texts = [this.$fileName.innerText];
+    var extTexts = this.$externalFields.map(function (field) {
+        return field.innerText;
+    });
+    texts = texts.concat(extTexts);
+    var res = texts.map(txt => {
+        return Math.ceil(TextMeasure.measureWidth(txt || '', TextMeasure.FONT_ROBOTO, 14));
+    });
+
+    res.unshift(24);
+    return res;
 };
 
 FileThumbnail.property = {};
@@ -294,7 +313,7 @@ FileThumbnail.property = {};
 FileThumbnail.property.displayMode = {
     set: function (value) {
         var prevValue = this.displayMode;
-        if (['details', 'list_item', 'small_icon', 'medium_icon', 'large_icon'].indexOf(value) < 0) {
+        if (['details', 'list_item', 'small_icon', 'medium_icon', 'large_icon', 'compact_details'].indexOf(value) < 0) {
             value = 'list_item';
         }
         if (prevValue !== value) {
