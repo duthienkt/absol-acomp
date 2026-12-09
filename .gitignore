@@ -8,3 +8,4 @@ demo/locations.js
 nhap*
 demo/sample_data
 .DS_Store
+/php/filesystem/env.php
