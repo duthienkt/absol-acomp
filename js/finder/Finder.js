@@ -200,7 +200,7 @@ Finder.render = function () {
                                     {
                                         tag: RibbonButton,
                                         props: {
-                                            text: LangSys.getText('txt_finder')
+                                            // text: LangSys.getText('txt_finder')
                                         }
                                     },
                                     {
@@ -214,7 +214,7 @@ Finder.render = function () {
                                                     name: 'nav_expand_all'
                                                 },
 
-                                                child: 'span.mdi.mdi-arrow-expand-vertical',
+                                                child: 'span.mdi.mdi-unfold-more-horizontal',
                                             },
                                             {
                                                 tag: 'button',
@@ -223,7 +223,7 @@ Finder.render = function () {
                                                     title: LangSys.getText('txt_collapse_all'),
                                                     name: 'nav_collapse_all'
                                                 },
-                                                child: 'span.mdi.mdi-arrow-collapse-vertical'
+                                                child: 'span.mdi.mdi-unfold-less-horizontal'
                                             }
                                         ]
                                     }
@@ -2601,7 +2601,8 @@ NavigatorController.prototype.reload = function (fromPath, autoOpen) {
 
 NavigatorController.prototype.updatePathMenu = function () {
     var path = this.path || '';
-    var chain = path.split('/').reduce((ac, it, i) => {
+    var rootPath = this.rootPath || '';
+    var chain = path.slice(rootPath.length).split('/').reduce((ac, it, i) => {
         var sync;
         var icon;
         var name = it;
@@ -2624,10 +2625,12 @@ NavigatorController.prototype.updatePathMenu = function () {
         ac.syncs.push(sync);
 
         var cPath = ac.cPath;
+        // console.log('read dir', cPath);
         sync = this.fileSystem.readDir(cPath).then(dirs => Promise.all(dirs.map(dir => this.fileSystem.stat(cPath + '/' + dir))))
             .then(stats => stats.filter(stat => {
                 return stat.isDirectory
             })).then(stats => {
+                console.log(cPath, stats)
                 nd.items = stats.map(stat => {
                     return {
                         name: stat.displayName || stat.name,
@@ -2641,9 +2644,10 @@ NavigatorController.prototype.updatePathMenu = function () {
 
         ac.cPath += '/';
         return ac;//
-    }, { cPath: '', mPath: [], syncs: [] });
+    }, { cPath: this.rootPath ||'', mPath: [], syncs: [] });
 
     Promise.all(chain.syncs).then(() => {
+        console.log(chain.mPath)
         this.elt.$pathMenu.path = chain.mPath;
     });
 
@@ -2671,6 +2675,8 @@ NavigatorController.prototype.viewDir = function (path) {
     var pulledPath = '';
     var pull = ()=>{
         if (!pathParts.length) {
+            if (!this.$treeByPath[path])
+                return;
             this.$treeByPath[path].active = true;
             var c = this.$treeByPath[path].getParent();
             while (c) {
@@ -2680,7 +2686,8 @@ NavigatorController.prototype.viewDir = function (path) {
                 }
                 c = c.getParent && c.getParent();
             }
-            vScrollIntoView(this.$treeByPath[path].firstChild);
+            if (this.$treeByPath[path])
+                vScrollIntoView(this.$treeByPath[path].firstChild);
 
             return;
         }
@@ -2843,7 +2850,7 @@ var fileTextQuery2Regex = text => {
 };
 
 NavigatorController.prototype.ev_pressPathMenu = function (event) {
-    if (!event.index) return;
+    // if (!event.index) return;
     var pathItem = event.pathItem;
     this.elt.searchCtrl.stopSearch();
     this.viewDir(pathItem.path);
