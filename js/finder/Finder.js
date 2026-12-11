@@ -51,6 +51,7 @@ import { revokeResource } from "absol/src/DataStructure/Object";
 import noop from "absol/src/Code/noop";
 import { openUniversalFileViewerWindow } from "./UniversalFileViewer";
 import { isRealNumber } from "absol/src/Converter/DataTypes";
+import CheckboxInput from "../CheckBoxInput";
 
 
 var isMobile = BrowserDetector.isMobile;
@@ -90,6 +91,8 @@ function Finder() {
     this.$searchCtn = $('.as-finder-search-ctn', this);
 
     this.$detailsHeader = $('.as-finder-details-header', this);
+    this.$checkAll = $(CheckboxInput.tag,this.$detailsHeader);
+
     this.$contentCtn = $('.as-finder-content-ctn', this);
     this.$content = $('.as-finder-content', this);
     this.$body = $('.as-finder-body', this);
@@ -382,13 +385,10 @@ Finder.render = function () {
                                 class: 'as-finder-details-header',
                                 child: [
                                     {
-                                        child: { text: LangSys.getText('txt_name') }
-                                    },
-                                    {
-                                        child: { text: LangSys.getText('txt_size') }
-                                    },
-                                    {
-                                        child: { text: LangSys.getText('txt_mtime') }
+                                        tag: CheckboxInput,
+                                        style: {
+                                            size: 'regular'
+                                        }
                                     }
                                 ]
                             },
@@ -504,8 +504,6 @@ Finder.prototype.addCommands = function (obj) {
 Finder.prototype.addButton = function (name, bf) {
     this.commandCtrl.addButton(name, bf);
 };
-
-
 
 
 /****
@@ -1155,7 +1153,7 @@ FinderCommands.nav_close = {
 };
 
 FinderCommands.actions = {
-    icon:'span.mdi.mdi-lightning-bolt-outline',
+    icon: 'span.mdi.mdi-lightning-bolt-outline',
     match: function (fileElt) {
         if (arguments.length === 0) return this.selectCtrl.$selectedItems.length;
         return !!fileElt;
@@ -1294,7 +1292,9 @@ ContentController.prototype.updateSortIcon = function () {
 ContentController.prototype.updateDetailsHeader = function () {
     var fs = this.elt.fileSystem;
     var fields = this.headerFields;
-    this.elt.$detailsHeader.clearChild();
+    if (this.$headerFields) {
+        this.$headerFields.forEach(elt => elt.remove());
+    }
     this.$headerFields = fields.map(field => {
         return _({
             tag: 'div',
@@ -1328,6 +1328,16 @@ ContentController.prototype.updateDetailsHeader = function () {
     this.updateSortIcon();
 };
 
+ContentController.prototype.clearItems = function () {
+    var contentElt = this.elt.$content;
+    var child;
+    while (contentElt.firstChild) {
+        child = contentElt.firstChild;
+        if (child.offAll) child.offAll();
+        child.remove();
+    }
+};
+
 /**
  * @param {Object} stat
  */
@@ -1344,7 +1354,7 @@ ContentController.prototype.pushItem = function (stat) {
             fileName: stat.displayName || stat.name,
             stat: stat,
             displayMode: this.elt.navCtrl.itemViewAs,
-                externalFields: this.externalFields
+            externalFields: this.externalFields
         },
         on: {
             visible: () => {
@@ -1353,7 +1363,8 @@ ContentController.prototype.pushItem = function (stat) {
                     elt.thumbnail = stat.url;
                 }
             },
-            dblclick: () => {
+            dblclick: (oe) => {
+                if (oe.target.classList && oe.target.classList.contains('as-checkbox-input')) return;
                 var prevented = false;
                 var event;
                 if (!stat.isDirectory) {
@@ -1369,7 +1380,8 @@ ContentController.prototype.pushItem = function (stat) {
                 if (!prevented)
                     this.elt.execCommand('view');
 
-            }
+            },
+            checkedchange: this.elt.selectCtrl.ev_thumbnailCheckedChange
         }
     });
     this.elt.$content.addChild(elt);
@@ -1532,8 +1544,8 @@ LayoutController.prototype.updateDetailsHeader = function () {
     }, widths);
 
 
-    var gt = widths.map(c => isRealNumber(c)? c + 8 + 'px': 'auto');
-    gt[1] = '1fr';
+    var gt = widths.map(c => isRealNumber(c) ? c + 8 + 'px' : 'auto');
+    gt[2] = '1fr';
     gt = gt.join(' ');
     this.elt.$body.addStyle('--details-template-columns', gt);
 };
@@ -1580,7 +1592,7 @@ function CommandController(elt) {
     this.$normalActionCtn = this.elt.$nomalActionCtn;
     this.commands = Object.assign({}, this.elt.commands);
     this.buttonNames = ['upload', 'actions', 'view', 'download', 'move', 'rename', 'delete'];
-    this.actionButtonNames = [ 'view', 'download', 'move', 'rename', 'delete'];
+    this.actionButtonNames = ['view', 'download', 'move', 'rename', 'delete'];
     this.folderMenuItemNames = ['upload_to_folder', 'move_dir'];
     this.contentMenuItemNames = ['view', 'download', 'copy_url', 'upload', 'select_all', 'move', 'delete', 'rename'];
 
@@ -1605,15 +1617,19 @@ CommandController.prototype.updateButtons = function () {
                 props: {
                     text: LangSys.getText('txt_actions'),
                     icon: FinderCommands.actions.icon,
-                    items:()=> {
-                        return this.actionButtonNames.map(cmd=>{//todo: calc actions
+                    items: () => {
+                        return this.actionButtonNames.map(cmd => {//todo: calc actions
                             var matched = this.matchCommand(cmd);
-                            return matched ? {value: cmd, text: FinderCommands[cmd].text, icon: FinderCommands[cmd].icon } : null;
-                        }).filter(x=> !!x);
+                            return matched ? {
+                                value: cmd,
+                                text: FinderCommands[cmd].text,
+                                icon: FinderCommands[cmd].icon
+                            } : null;
+                        }).filter(x => !!x);
                     }
                 },
-                on:{
-                    select: (evt)=>{
+                on: {
+                    select: (evt) => {
                         this.execCommand(evt.item.value);
                     }
                 }
@@ -1623,7 +1639,7 @@ CommandController.prototype.updateButtons = function () {
         return _({
             tag: FlexiconButton.tag,
             attr: { name: name },
-            class:this.actionButtonNames.includes(name)? 'as-action-button':[],
+            class: this.actionButtonNames.includes(name) ? 'as-action-button' : [],
             style: {
                 variant: desc.variant || 'light',
                 size: 'regular'
@@ -1817,6 +1833,7 @@ function SelectController(elt) {
         }
     });
     this._setupSelectTool();
+    this.elt.$checkAll.on('change', this.ev_checkAllChange);
 
 }
 
@@ -1862,9 +1879,15 @@ SelectController.prototype.selectAll = function () {//todo: more option
     this.elt.emit('selectedchange');
 };
 
+SelectController.prototype.isDraggableZone = function (target) {
+    if (["INPUT", "TEXTAREA"].indexOf(target.tagName)  >=0) return false;
+    if (target.hasClass && target.hasClass('as-checkbox-input')) return false;
+
+    return true;
+};
 
 SelectController.prototype.ev_dragInit = function (event) {
-    if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
+    if (!this.isDraggableZone(event.target) ) {
         event.cancel();
         return;
     }
@@ -1927,9 +1950,12 @@ SelectController.prototype.ev_dragEnd = function () {
 
 
 SelectController.prototype._updateCount = function () {
+    var isSelectAll = this.$selectedItems.length === this.$content.childNodes.length;
+    this.elt.$checkAll.checked = isSelectAll;
     var folderCount = this.$selectedItems.filter(elt => elt.stat.isDirectory).length;
     this.elt.attr('data-selected-file-count', this.$selectedItems.length - folderCount + '');
     this.elt.attr('data-selected-folder-count', folderCount + '');
+
 }
 
 SelectController.prototype.ev_click = function (event) {
@@ -1996,6 +2022,23 @@ SelectController.prototype.ev_click = function (event) {
     this._updateCount();
     this.elt.layoutCtrl.update();
     this.elt.emit('selectedchange');
+};
+
+SelectController.prototype.ev_thumbnailCheckedChange = function (event) {
+    this.$selectedItems.splice(0, this.$selectedItems.length);
+    var fileElements = Array.prototype.filter.call(this.$content.childNodes, e=> e.checked);
+    this.$selectedItems.push.apply(this.$selectedItems, fileElements);
+    this._updateCount();
+    this.elt.emit('selectedchange');
+};
+
+SelectController.prototype.ev_checkAllChange = function (event) {
+    if (this.elt.$checkAll.checked) {
+        this.selectAll();
+    }
+    else {
+        this.deselectAll();
+    }
 };
 
 /***
@@ -2514,7 +2557,7 @@ NavigatorController.prototype.onStart = function () {
 NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
     depth = depth || 0;
     if (depth > 5) return;//prevent loop
-    if (!nodeCtnElt) return ;
+    if (!nodeCtnElt) return;
     if (!nodeCtnElt.isDirectory) return;
     var loaded = nodeCtnElt.attr('data-child-loaded') || false;
     var isOpen = nodeCtnElt.status === 'open' || !nodeCtnElt.status;
@@ -2617,7 +2660,7 @@ NavigatorController.prototype.updatePathMenu = function () {
         ac.mPath.push(nd);
         ac.cPath += it;
         nd.path = ac.cPath;
-        sync = this.fileSystem.stat(nd.path).then(stat=>{
+        sync = this.fileSystem.stat(nd.path).then(stat => {
             if (stat) {
                 nd.name = stat.displayName || stat.name;
             }
@@ -2644,7 +2687,7 @@ NavigatorController.prototype.updatePathMenu = function () {
 
         ac.cPath += '/';
         return ac;//
-    }, { cPath: this.rootPath ||'', mPath: [], syncs: [] });
+    }, { cPath: this.rootPath || '', mPath: [], syncs: [] });
 
     Promise.all(chain.syncs).then(() => {
         console.log(chain.mPath)
@@ -2673,7 +2716,7 @@ NavigatorController.prototype.viewDir = function (path) {
     var pathParts = path.split('/');
     pathParts.shift();
     var pulledPath = '';
-    var pull = ()=>{
+    var pull = () => {
         if (!pathParts.length) {
             if (!this.$treeByPath[path])
                 return;
@@ -2692,15 +2735,13 @@ NavigatorController.prototype.viewDir = function (path) {
             return;
         }
         pulledPath += '/' + pathParts.shift();
-        var sync = this.loadNode(this.$treeByPath[pulledPath||'..']);
-        Promise.resolve(sync).then(()=>{
+        var sync = this.loadNode(this.$treeByPath[pulledPath || '..']);
+        Promise.resolve(sync).then(() => {
             pull();
         });
     }
 
     pull();
-
-
 
 
     this.updatePathMenu();
@@ -2753,7 +2794,7 @@ NavigatorController.prototype.viewContent = function (stats) {
 
 NavigatorController.prototype.clearContent = function () {
     this._notifiedVisibleIdx = 0;
-    this.$content.clearChild();
+    this.elt.contentCtrl.clearItems();
 };
 
 /**

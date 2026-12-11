@@ -4,6 +4,7 @@ import ExtIcons from "../../assets/exticons/catalog.json";
 import MessageInput from "../messageinput/MessageInput";
 import { formatDateTime, implicitDate } from "absol/src/Time/datetime";
 import TextMeasure from "../TextMeasure";
+import CheckboxInput from "../CheckBoxInput";
 
 var thumbnailCache = {};
 
@@ -124,13 +125,21 @@ var getThumbnailUrl = url => {
     return thumbnailCache[url];
 };
 
-
+/**
+ * @extends {AElement}
+ * @constructor
+ */
 function FileThumbnail() {
     this._value = null;
     this._valueInfo = {};
     this.$fileName = $('.as-file-thumbnail-file-name', this);
     this.$bg = $('.as-file-thumbnail-background', this);
     this.$externalFields = [];
+    this.$checkbox = $('checkboxinput', this)
+        .on('change', (event) => {
+            this.classList.toggle('as-checked', !!this.$checkbox.checked);
+            this.emit('checkedchange', {type: 'checkedchange', target: this, originalEvent: event.originalEvent|| event});
+        });
     /***
      * @type {FileStat}
      * @name stat
@@ -170,9 +179,14 @@ FileThumbnail.tag = 'FileThumbnail'.toLowerCase();
 
 FileThumbnail.render = function () {
     return _({
+        extendEvent:'checkedchange',
         class: 'as-file-thumbnail',
         attr: { 'data-display-mode': 'list_item' },
         child: [
+            {
+                tag: CheckboxInput,
+                style: { size: 'regular' }
+            },
             {
                 class: 'as-file-thumbnail-background'
             },
@@ -283,17 +297,6 @@ FileThumbnail.prototype._updateExternalFields = function () {
     }
 };
 
-FileThumbnail.prototype.getDetailWidths = function () {
-    var texts = [this.$fileName.innerText];
-    var extTexts = this.$externalFields.map(function (field) {
-        return field.innerText;
-    });
-    texts = texts.concat(extTexts);
-    return texts.map(txt => {
-        return Math.ceil(TextMeasure.measureWidth(txt || '', TextMeasure.FONT_ROBOTO, 14));
-    });
-};
-
 FileThumbnail.prototype.getColumnWidths = function () {
     var texts = [this.$fileName.innerText];
     var extTexts = this.$externalFields.map(function (field) {
@@ -304,7 +307,7 @@ FileThumbnail.prototype.getColumnWidths = function () {
         return Math.ceil(TextMeasure.measureWidth(txt || '', TextMeasure.FONT_ROBOTO, 14));
     });
 
-    res.unshift(24);
+    res.unshift(20, 24);
     return res;
 };
 
@@ -373,8 +376,8 @@ FileThumbnail.property.checked = {
         }
         else {
             this.removeClass('as-checked');
-
         }
+        this.$checkbox.checked = !!value;
     },
     get: function () {
         return this.hasClass('as-checked');
