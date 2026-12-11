@@ -6,6 +6,7 @@
     width: 100%;
     z-index: 1001000;
     white-space: nowrap;
+    background-color: rgba(238, 238, 238, 0.8);
 }
 
 .as-modal.as-hidden {
@@ -84,7 +85,7 @@
     padding-top: var(--modal-margin-top);
 }
 
-.am-modal>div{
+.am-modal > div {
     text-align: initial;
     display: inline-block;
 }

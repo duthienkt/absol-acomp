@@ -341,8 +341,7 @@ export function openUniversalFileViewerWindow(opt) {
     var modalElt = _({
         tag: Modal,
         style: {
-            zIndex: opt.zIndex || 1e7,
-            backgroundColor: 'rgba(15, 23, 42, 0.45)'
+            zIndex: opt.zIndex || 1e7
         },
         child: windowElt
     });
