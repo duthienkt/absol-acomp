@@ -1,0 +1,17 @@
+node_modules
+.vscode
+dist
+package-lock.json
+draft
+.idea
+demo/locations.js
+nhap*
+demo/sample_data
+.DS_Store
+
+.ide/
+AGENTS.md
+Agents.md
+/.agents/
+/php/filesystem/env.php
+/.env
