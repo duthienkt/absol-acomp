@@ -24,11 +24,12 @@ import BContextCapture from "./js/BContextCapture";
 import BrowserDetector from "absol/src/Detector/BrowserDetector";
 import Dom from "absol/src/HTML5/Dom";
 import CPUViewer from "./js/CPUViewer";
+import PhotoSwipeFrag from "./js/PhotoSwipeFrag";
+import PhotoSwipeViewer from "./js/PhotoSwipeViewer";
 import ListDictionary from "./js/list/ListDictionary";
 import OverviewWidget from "./js/keeview/OverviewWidget";
 import OverviewPage from "./js/keeview/OverviewPage";
 import DynamicCSS from "absol/src/HTML5/DynamicCSS";
-import { FinderFileSystem } from "./js/finder/Finder";
 import { silentDownloadAsPdf } from "./js/printer";
 import MApplication from "./js/mobile/MApplication";
 import MActivity from "./js/mobile/MActivity";
@@ -48,6 +49,8 @@ import TextMeasureData from "./js/TextMeasureData";
 import ExpressionInput, { modifyConditionVariables } from "./js/ExpressionInput";
 import *  as ei from "./js/ExpressionInput";
 import * as colorUtil from "./js/colorpicker/SelectColorSchemeMenu";
+import { openLocalFileViewerWindow } from "./js/finder/UniversalFileViewer";
+import { FinderFileSystem } from "./js/finder/FinderAbstraction";
 //
 var colorUtil2 = Object.assign({}, colorUtil);
 delete colorUtil2.default;
@@ -58,6 +61,11 @@ if (absol.color) {
 else {
     absol.color = colorUtil2;
 }
+
+absol.finder = {
+    openLocalFileViewerWindow
+};
+
 
 absol.VariantColors = VariantColors;
 absol.parseMessage = parseMessage;
@@ -159,6 +167,8 @@ absol.MCTMDCorrectingValues = MCTMDCorrectingValues;
 
 absol.openFileDialog = openFileDialog;
 absol.CPUViewer = CPUViewer;
+absol.PhotoSwipeFrag = PhotoSwipeFrag;
+absol.PhotoSwipeViewer = PhotoSwipeViewer;
 
 absol.OverviewWidget = OverviewWidget;
 absol.OverviewPage = OverviewPage;
