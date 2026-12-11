@@ -54,7 +54,7 @@ function SearchTextInput() {
     });
 
     this.$input.on('change', this.eventHandler.inputChange);
-    this.$input.on('keyup', this.eventHandler.inputKeyUp);
+    this.$input.on('input', this.eventHandler.inputKeyUp);
 
     this.$button.on('click', function (event) {
         thisSTI.$input.value = '';
