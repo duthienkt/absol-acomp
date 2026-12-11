@@ -580,6 +580,10 @@
     width: 200px;
 }
 
+.as-file-thumbnail:not([data-display-mode="details"]) label.as-checkbox-input {
+    display: none ;
+}
+
 .as-file-thumbnail[data-display-mode="details"] {
     display: grid;
     grid-template-columns: var(--details-template-columns);
