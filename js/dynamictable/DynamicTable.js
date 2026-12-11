@@ -1301,6 +1301,7 @@ LayoutController.prototype.updateOverflowStatus = function () {
     if (this.elt.hasClass('as-adapt-infinity-grow')) {
         this.elt.removeClass('as-overflow-y');
         this.elt.$space.removeStyle('top');
+        this.elt.$fixedXCtn.removeStyle('top');
     }
     else if (bound.height < contentBound.height || (psMaxHeight && psMaxHeight.unit === 'px' && bound.width < contentBound.width + DT_SCROLL_BAR_WIDTH && psMaxHeight.value < contentBound.height + 18)) {
         this.elt.addClass('as-overflow-y');
@@ -1308,6 +1309,7 @@ LayoutController.prototype.updateOverflowStatus = function () {
     else {
         this.elt.removeClass('as-overflow-y');
         this.elt.$space.removeStyle('top');
+        this.elt.$fixedXCtn.removeStyle('top');
     }
     if (contentBound.height && contentBound.width) {
         this.elt.addStyle('--dt-content-height', contentBound.height + 'px');
