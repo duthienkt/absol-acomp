@@ -2699,6 +2699,7 @@ NavigatorController.prototype.updatePathMenu = function () {
 
 NavigatorController.prototype.viewDir = function (path) {
     //todo: view a dir not load in exptree
+    this.elt.selectCtrl.deselectAll();
     var prevPath = this.path;
     this.path = path;
     if (this.history[this.historyIndex] !== path) {
