@@ -857,10 +857,10 @@ FinderCommands.move = {
     icon: 'span.mdi.mdi-file-move-outline',
     match: function (fileElt) {
         if (arguments.length === 0 && this.selectCtrl.$selectedItems.length) {
-            return this.selectCtrl.$selectedItems.every(elt => elt.stat.writable);
+            return this.selectCtrl.$selectedItems.every(elt => elt.stat.writable && !elt.stat.isVirtual);
         }
 
-        return fileElt && fileElt.stat && fileElt.stat.writable;
+        return fileElt && fileElt.stat && fileElt.stat.writable && !fileElt.stat.isVirtual;
     },
     /***
      * @this Finder
@@ -969,7 +969,8 @@ FinderCommands.move_dir = {
     text: LangSys.getText('txt_move'),
     icon: 'span.mdi.mdi-folder-arrow-right-outline',
     match: function (expElt) {
-        return expElt && expElt.stat && expElt.stat.writable && !expElt.stat.isVirtual;
+        console.log(expElt)
+        return expElt && expElt.stat && expElt.stat.writable && !expElt.stat.isVirtual && !expElt.stat.isDirectory;
     },
     /***
      * @this Finder
