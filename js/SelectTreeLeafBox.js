@@ -647,7 +647,6 @@ SelectTreeLeafBox.eventHandler.highlightNext = function () {
     if (this.activeHighlightedIdx >= this.hightlightedItems.length - 1) return;
     this.activeHighlightedIdx++;
     currentElt = this.hightlightedItems[this.activeHighlightedIdx];
-    console.log('currentElt', currentElt)
     if (currentElt) {
         currentElt.addClass('as-active-marked');
         this.viewToValue(currentElt.itemData.value);
