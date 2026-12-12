@@ -17,7 +17,7 @@ import { AbstractInput } from "./Abstraction";
  */
 function SelectTreeLeafMenu() {
     this.$selectBox = _({
-        tag: this.mobile ? MSelectTreeLeafBox : SelectTreeLeafBox.tag,
+        tag:  SelectTreeLeafBox.tag,
         on: {
             pressitem: this.eventHandler.pressItem,
             preupdateposition: this.eventHandler.preUpdateListPosition,
@@ -259,6 +259,7 @@ export function STLBoxController(elt) {
     this.ev_click = this.ev_click.bind(this);
     this.ev_clickOut = this.ev_clickOut.bind(this);
     this.elt.on('click', this.ev_click);
+    this.elt.$selectBox.on('close', this.ev_clickOut);
 }
 
 Object.defineProperty(STLBoxController.prototype, 'isFocus', {

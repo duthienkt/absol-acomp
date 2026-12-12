@@ -10,10 +10,12 @@ import SelectTreeLeafBox from "../SelectTreeLeafBox";
 import { estimateWidth14, keyStringOf } from "../utils";
 
 /****
+ * @deprecated
  * @extends AElement
  * @constructor
  */
 function MSelectTreeLeafBox() {
+    console.warn('MSelectTreeLeafBox', 'deprecated');
     this.estimateSize = { width: 0, height: 0 };
     this.$box = $('.am-dropdown-box', this);
     this.$list = $('.am-select-tree-leaf-box-list', this);

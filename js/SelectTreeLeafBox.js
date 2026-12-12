@@ -9,6 +9,7 @@ import TextMeasure from "./TextMeasure";
 import SearchTextInput, { SearchMultiModeInput } from "./Searcher";
 import { nonAccentVietnamese } from "absol/src/String/stringFormat";
 import { quickAssign } from "absol/src/HTML5/OOP";
+import BrowserDetector from "absol/src/Detector/BrowserDetector";
 
 function isBranchStatus(status) {
     return status === 'open' || status === 'close';
@@ -29,6 +30,7 @@ function SelectTreeLeafBox() {
     this._value = null;
     this._items = [];
     this.strictValue = true;
+
     this.$items = [];
     this.$itemByValue = {};
     this.$selectedItem = null;
@@ -80,22 +82,78 @@ function SelectTreeLeafBox() {
 SelectTreeLeafBox.tag = 'SelectTreeLeafBox'.toLowerCase();
 
 SelectTreeLeafBox.render = function () {
-    return _({
-        tag: Follower, attr: {
-            tabindex: 0
-        }, class: ['as-select-tree-leaf-box', 'as-select-list-box'], extendEvent: ['pressitem'], child: [{
-            class: 'as-select-list-box-search-ctn', child: SearchMultiModeInput.tag
-        }, {
-            class: ['as-bscroller', 'as-select-list-box-scroller', 'as-select-tree-leaf-box-content'], child: []
-        }, 'attachhook.as-dom-signal'],
-        props: {
-            anchor: [1, 6, 2, 5]
-        }
-    });
+    var isMobile = BrowserDetector.isMobile;// && false;
+    var dropdown;
+
+    var content = {
+        class: ['as-bscroller', 'as-select-list-box-scroller', 'as-select-tree-leaf-box-content'], child: []
+    };
+    var searchInput = SearchMultiModeInput.tag;
+
+    if (isMobile) {
+        dropdown = {
+            class: ['am-modal', 'am-dropdown-box-modal'],
+            child: [
+                {
+                    class: ['am-select-tree-leaf-box', 'am-dropdown-box', 'as-dropdown-box-common-style'],
+                    child: [
+                        {
+                            class: 'am-dropdown-box-header',
+                            child: [
+                                searchInput,
+                                {
+                                    tag: 'button',
+                                    class: 'am-dropdown-box-close-btn',
+                                    child: 'span.mdi.mdi-close',
+                                }
+                            ]
+                        },
+                        content
+                    ]
+                }
+            ],
+            props: {
+                isMobile: true,
+                updatePosition: function () {
+                    //todo:
+                }
+            }
+        };
+    }
+    else {
+        dropdown = {
+            tag: Follower,
+            class: ['as-select-tree-leaf-box', 'as-select-list-box'],
+            child: [
+                {
+                    class: 'as-select-list-box-search-ctn',
+                    child: searchInput
+                },
+                content
+            ],
+            props: {
+                isMobile: false,
+                anchor: [1, 6, 2, 5]
+            }
+        };
+    }
+
+    dropdown.attr = { tabIndex: 0 };
+    dropdown.child.push('attachhook.as-dom-signal');
+    dropdown.extendEvent = ['pressitem', 'close'];
+
+
+    return _(dropdown);
 };
 
 
 SelectTreeLeafBox.prototype._initControl = function () {
+    this.$closeBtn = $('.am-dropdown-box-close-btn', this);
+    if (this.$closeBtn){
+        this.$closeBtn.on('click', ()=> {
+            this.emit('close', {target: this, type: 'close'});
+        });
+    }
     this.$searchInput = ($(SearchMultiModeInput.tag, this) || $(SearchTextInput.tag, this))
         .on('stoptyping', this.eventHandler.searchModify)
         .on('previous', this.eventHandler.highlightPrevious)
@@ -152,7 +210,7 @@ SelectTreeLeafBox.prototype._makeTree = function (item, dict, savedStatus, level
     if (status === 'close' && ((level < this.initOpened) || (this.initOpened === true))) {
         status = 'open';
     }
-    var nodeElt =  _({
+    var nodeElt = _({
         tag: ExpTree.tag,
         class: 'as-select-tree-leaf-item',
         on: {
@@ -598,7 +656,6 @@ SelectTreeLeafBox.eventHandler.highlightNext = function () {
     this.$searchInput.canNext = this.activeHighlightedIdx < this.hightlightedItems.length - 1;
     this.$searchInput.canPrevious = true;
 };
-
 
 
 ACore.install(SelectTreeLeafBox);

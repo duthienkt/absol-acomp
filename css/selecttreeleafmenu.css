@@ -38,7 +38,6 @@
     max-width: 100%;
 }
 
-
 .am-select-tree-menu .absol-selectlist-item-text {
     max-width: calc(100vw - 200px);/**TODO: find better solution*/
     text-overflow: ellipsis;
@@ -47,4 +46,8 @@
 
 .as-select-tree-leaf-item.as-active-marked>.absol-exp-node mark {
     background-color: rgba(248, 89, 40, 0.89);
+}
+
+.am-select-tree-leaf-box .as-select-list-box-scroller{
+    max-height: calc(100vh - var(--modal-margin-top) - 80px);
 }

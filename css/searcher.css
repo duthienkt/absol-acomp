@@ -159,6 +159,7 @@
     padding-left: var(--as-input-horizontal-padding);
     outline: none;
     padding-right: var(--base-size);
+    background-color: transparent;
 }
 
 .as-smm-text-input-container {
