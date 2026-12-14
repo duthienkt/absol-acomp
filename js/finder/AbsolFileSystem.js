@@ -42,7 +42,7 @@ AbsolFileSystem.prototype.filePath2Url = function (path) {
 }
 
 AbsolFileSystem.prototype.readDir = function (path) {
-    this.sync = this.sync.then(() => {
+    var task = this.sync.then(() => {
         if (this.cache.readDir[path || '..']) return this.cache.readDir[path || '..'];
         return fetch(this.API_PREFIX + '/filesystem/ls.php', {
             method: 'POST',
@@ -69,7 +69,9 @@ AbsolFileSystem.prototype.readDir = function (path) {
             return this.cache.readDir[path || '..'];
         });
     });
-    return this.sync;
+    // Keep the queue running while the caller receives the original error.
+    this.sync = task.catch(() => {});
+    return task;
 };
 
 AbsolFileSystem.prototype.stat = function (path) {
