@@ -1336,7 +1336,7 @@ TEIFormatTool.prototype.mergeSelectedCells = function () {
             cell.remove();
         }
     }
-    if (dataCell !== rootCell) {
+    if (dataCell && dataCell !== rootCell) {
         rootCell.$input.value = dataCell.$input.value;
         rootCell.resetStyle();
         quickAssign(rootCell.style, dataCell.style.export());
