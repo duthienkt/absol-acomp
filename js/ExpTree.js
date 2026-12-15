@@ -503,7 +503,8 @@ ExpTree.property.status = {
 ['findChildBefore', 'findChildAfter', 'removeChild', 'clearChild']
     .forEach(function (key) {
         ExpTree.prototype[key] = function () {
-            this.$itemsContainer[key].apply(this.$itemsContainer, arguments);
+          this.$itemsContainer[key].apply(this.$itemsContainer, arguments);
+          return this;
         }
     });
 
