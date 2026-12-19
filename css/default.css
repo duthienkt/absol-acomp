@@ -229,6 +229,7 @@
     --as-input-vertical-padding: 5px;
     --as-input-horizontal-padding: 6px;
     --as-input-border-radius: 3px;
+    --as-input-output-background-color: #f5f9f9;
     --as-context-menu-font-size: 1rem;
     --as-context-font-family: Roboto, sans-serif;
     --as-disabled-background-color: #F5F5F5;/*#D5D7DA;/*#EDEDED;/**/

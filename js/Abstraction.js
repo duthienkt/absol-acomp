@@ -90,15 +90,17 @@ AbstractInput.property.outputMode = {
         var readOnly = null;
         if (value === 'borderless') {
             readOnly = true;
-            this.addClass('as-border-none');
-            this.removeClass('as-background-none');
+            this.addClass('as-border-none')
+                .removeClass('as-background-none')
+                .removeClass('as-background-output');
 
         }
         else if (value === "true" || value === true) {
             value = true;
             readOnly = true;
-            this.removeClass('as-border-none');
-            this.addClass('as-background-none');
+            this.removeClass('as-border-none')
+                .addClass('as-background-output')
+                .removeClass('as-background-none');
         }
         else if (value === "false" || value === false) {
             value = false;
@@ -107,8 +109,9 @@ AbstractInput.property.outputMode = {
         else  {
             value = null;
             readOnly = null;
-            this.removeClass('as-background-none');
-            this.removeClass('as-border-none');
+            this.removeClass('as-background-none')
+                .removeClass('as-border-none')
+                .removeClass('as-background-output');
         }
         if (readOnly !== null) {//if null, do not set readOnly, just clear style
             this.readOnly = !!value;
