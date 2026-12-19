@@ -94,6 +94,9 @@
 .as-dual-select-menu.as-background-none {
     background-color: transparent;
 }
+.as-dual-select-menu.as-background-output {
+    background-color: var(--as-input-output-background-color);
+}
 
 .as-dual-select-menu.as-mobile .absol-selectmenu-holder-item{
     position: relative;

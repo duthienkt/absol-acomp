@@ -16,6 +16,9 @@
 .as-date-time-input.as-background-none {
     background-color: transparent;
 }
+.as-date-time-input.as-background-output {
+    background-color: var(--as-input-output-background-color);
+}
 .as-date-time-input.as-background-none.as-read-only.as-value-null input{
     color: transparent;
 }

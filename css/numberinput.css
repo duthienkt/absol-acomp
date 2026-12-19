@@ -19,6 +19,10 @@
 .absol-number-input.as-background-none input {
     background-color: transparent;
 }
+.absol-number-input.as-background-output,
+.absol-number-input.as-background-output input {
+    background-color: var(--as-input-output-background-color);
+}
 
 .absol-number-input[data-size="large"] {
     height: var(--large-size);

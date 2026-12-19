@@ -358,6 +358,10 @@
 .absol-selectmenu.as-background-none {
     background-color: transparent;
 }
+.as-select-menu.as-background-output,
+.absol-selectmenu.as-background-output {
+    background-color: var(--as-input-output-background-color);
+}
 
 /***********************************************************************************************************************/
 

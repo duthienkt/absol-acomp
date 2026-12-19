@@ -23,6 +23,10 @@
     background-color: transparent;
 }
 
+.absol-textarea2.as-background-output {
+    background-color: var(--as-input-output-background-color);
+}
+
 .absol-textarea2.as-border-none {
     border: none;
     outline: none;
