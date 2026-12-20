@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SelectTextInput Demo</title>
+    <script src="../dist/absol-acomp.js"></script>
+    <style>
+        #examples {
+            display: grid;
+            grid-template-columns: max-content minmax(0, 14em);
+            align-items: center;
+            gap: 0.75em 1em;
+        }
+    </style>
+</head>
+<body>
+<h1>SelectTextInput</h1>
+<p><button type="button" id="show-source">Show source</button></p>
+<div id="examples"></div>
+<script>
+    var sourceUrl = new URL('./selecttextinput.js', location.href).href;
+    document.getElementById('show-source').addEventListener('click', function () {
+        absol.finder.openRemoteFileViewerWindow({ url: sourceUrl });
+    });
+    absol.remoteNodeRequireAsync(sourceUrl);
+</script>
+</body>
+</html>
