@@ -1,0 +1,248 @@
+import '../css/selectmenu.css';
+
+import ACore, { _, $ } from '../ACore';
+import { getScreenSize, traceOutBoundingClientRect } from 'absol/src/HTML5/Dom';
+import { copyEvent, hitElement } from 'absol/src/HTML5/EventEmitter';
+import { drillProperty, mixClass } from 'absol/src/HTML5/OOP';
+import { AbstractInput } from './Abstraction';
+import { SMLifecycleController } from './SelectMenu2';
+import './SelectListBox';
+
+var inputEvents = ['input', 'change', 'focus', 'blur'];
+
+/**
+ * @augments {AbstractInput}
+ * @constructor
+ */
+function SelectTextInput() {
+    AbstractInput.call(this);
+    this._items = [];
+    this.$input = $('input', this);
+    this.$dropdownBtn = $('button', this);
+
+    this.$selectlistBox = _({ tag: 'selectlistbox' });
+    this.$selectlistBox.sponsorElement = this;
+    this.$selectlistBox.on('pressitem', this.eventHandler.pressItem);
+    this.$selectlistBox.on('mousedown', function (event) {
+        if (event.target.closest('.absol-selectlist-item')) event.preventDefault();
+    }, true);
+    this.dropdownCtrl = new SelectTextInputDropdownController(this);
+    this.$dropdownBtn.on('click', this.eventHandler.toggleDropdown);
+    this.$input.on('input', this.eventHandler.searchWhileTyping);
+    this.lifecycleCtrl = new SMLifecycleController(this);
+
+    drillProperty(this, this.$input, ['value', 'placeholder']);
+    drillProperty(this, this.$selectlistBox, 'enableSearch');
+    inputEvents.forEach(name => {
+        this.$input.on(name, event => {
+            this.emit(name, copyEvent(event, { target: this, originalEvent: event, value: this.value }), this);
+        });
+    });
+}
+
+mixClass(SelectTextInput, AbstractInput);
+
+SelectTextInput.tag = 'selecttextinput';
+SelectTextInput.render = function () {
+    return _({
+        class: ['absol-selectmenu', 'as-select-text-input', 'as-empty'],
+        extendEvent: inputEvents,
+        child: [
+            {
+                tag: 'input',
+                attr: { type: 'text', spellcheck: 'false' }
+            },
+            {
+                tag: 'button',
+                class: 'absol-selectmenu-btn',
+                attr: { type: 'button', 'aria-label': 'Open choices', 'aria-expanded': 'false' },
+                props: { hidden: true },
+                child: 'span.mdi.mdi-dots-horizontal[aria-hidden="true"]'
+            }
+        ]
+    });
+};
+
+SelectTextInput.prototype.focus = function () {
+    this.$input.focus();
+};
+
+SelectTextInput.prototype.focusAtEnd = function () {
+    this.$input.focus();
+    var end = this.$input.value.length;
+    this.$input.setSelectionRange(end, end);
+};
+
+SelectTextInput.prototype.blur = function () {
+    this.$input.blur();
+};
+
+SelectTextInput.prototype.updateDropdownButton = function () {
+    this.$dropdownBtn.disabled = this.disabled || this.readOnly;
+    if (this.$dropdownBtn.hidden || this.$dropdownBtn.disabled) this.dropdownCtrl.blur();
+};
+
+SelectTextInput.property.items = {
+    set: function (items) {
+        this._items = Array.isArray(items) ? items.slice() : [];
+        this.$selectlistBox.items = this._items.map((text, index) => ({ text: text, value: index }));
+        var empty = this._items.length === 0;
+        this.classList.toggle('as-empty', empty);
+        this.$dropdownBtn.hidden = empty;
+        this.updateDropdownButton();
+        if (this.dropdownCtrl.isTyping) this.eventHandler.searchWhileTyping();
+        this.eventHandler.syncSelection();
+    },
+    get: function () {
+        return this._items.slice();
+    }
+};
+
+SelectTextInput.property.disabled = {
+    set: function (value) {
+        this.$input.disabled = !!value;
+        this.classList.toggle('as-disabled', this.$input.disabled);
+        this.updateDropdownButton();
+    },
+    get: function () {
+        return this.$input.disabled;
+    }
+};
+
+SelectTextInput.property.readOnly = {
+    set: function (value) {
+        this.$input.readOnly = !!value;
+        this.classList.toggle('as-read-only', this.$input.readOnly);
+        this.updateDropdownButton();
+    },
+    get: function () {
+        return this.$input.readOnly;
+    }
+};
+
+SelectTextInput.eventHandler = {};
+
+SelectTextInput.eventHandler.toggleDropdown = function () {
+    if (this.dropdownCtrl.isOpen && !this.dropdownCtrl.isTyping) {
+        this.dropdownCtrl.blur();
+        return;
+    }
+    if (this.dropdownCtrl.isTyping) this.dropdownCtrl.blur();
+    this.dropdownCtrl.open(false);
+    if (this.dropdownCtrl.isOpen) this.focusAtEnd();
+};
+
+SelectTextInput.eventHandler.searchWhileTyping = function () {
+    var controller = this.dropdownCtrl;
+    if (controller.isOpen) controller.isTyping = true;
+    else controller.open(true);
+    if (controller.isOpen) controller.search(this.value);
+};
+
+SelectTextInput.eventHandler.syncSelection = function () {
+    var index = this._items.indexOf(this.value);
+    this.$selectlistBox.values = index < 0 ? [] : [index];
+};
+
+SelectTextInput.eventHandler.pressItem = function (event) {
+    var lastValue = this.value;
+    this.value = this._items[event.data.value];
+    var value = this.value;
+    this.dropdownCtrl.blur();
+    this.focusAtEnd();
+    if (value !== lastValue) {
+        this.emit('input', { type: 'input', target: this, value: value, lastValue: lastValue }, this);
+        this.emit('change', { type: 'change', target: this, value: value, lastValue: lastValue }, this);
+    }
+};
+
+function SelectTextInputDropdownController(input) {
+    this.input = input;
+    this.button = input.$dropdownBtn;
+    this.dropdown = input.$selectlistBox;
+    this.isOpen = false;
+    this.isTyping = false;
+    this.onPointerDown = this.onPointerDown.bind(this);
+    this.onKeyDown = this.onKeyDown.bind(this);
+    this.observer = new MutationObserver(() => {
+        if (!input.isConnected) this.blur();
+    });
+
+    this.dropdown.on('preupdateposition', () => this.updatePosition());
+    this.dropdown.cancelWaiting();
+    this.dropdown.followTarget = input;
+    this.dropdown.unfollow();
+}
+
+SelectTextInputDropdownController.prototype.search = function (value) {
+    var searchInput = this.dropdown.$searchInput;
+    searchInput.value = value;
+    searchInput.emit('stoptyping', { type: 'stoptyping', target: searchInput }, searchInput);
+};
+
+SelectTextInputDropdownController.prototype.open = function (isTyping) {
+    if (this.isOpen || !this.input.isConnected || this.button.disabled || this.button.hidden) return;
+
+    this.isTyping = isTyping;
+    if (isTyping) this.dropdown.values = [];
+    else this.input.eventHandler.syncSelection();
+    this.isOpen = true;
+    this.input.addClass('as-focus');
+    this.button.attr('aria-expanded', 'true');
+    this.observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('pointerdown', this.onPointerDown, true);
+    document.addEventListener('keydown', this.onKeyDown);
+
+    this.dropdown.addTo(document.body);
+    this.dropdown.addStyle('min-width', this.input.getBoundingClientRect().width + 'px');
+    this.dropdown.refollow();
+    this.dropdown.updatePosition();
+    if (this.isOpen && !isTyping) {
+        this.dropdown.viewListAtFirstSelected();
+    }
+};
+
+SelectTextInputDropdownController.prototype.blur = function () {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.input.removeClass('as-focus');
+    this.button.attr('aria-expanded', 'false');
+    this.observer.disconnect();
+    document.removeEventListener('pointerdown', this.onPointerDown, true);
+    document.removeEventListener('keydown', this.onKeyDown);
+    this.dropdown.selfRemove();
+    this.dropdown.unfollow();
+    this.dropdown.resetSearchState();
+    // Start a new search session so pending results cannot restore the old filter.
+    this.search('');
+    this.isTyping = false;
+};
+
+SelectTextInputDropdownController.prototype.onPointerDown = function (event) {
+    if (hitElement(this.button, event)) return;
+    if (this.isTyping && hitElement(this.input.$input, event)) return;
+    if (!hitElement(this.dropdown, event)) this.blur();
+};
+
+SelectTextInputDropdownController.prototype.onKeyDown = function (event) {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    var target = this.isTyping ? this.input.$input : this.button;
+    this.blur();
+    target.focus();
+};
+
+SelectTextInputDropdownController.prototype.updatePosition = function () {
+    var bound = this.input.getBoundingClientRect();
+    var screen = getScreenSize();
+    var maxHeight = Math.max(bound.top - 5, screen.height - bound.bottom - 5);
+    this.dropdown.addStyle('--max-height', maxHeight + 'px');
+    var outer = traceOutBoundingClientRect(this.input.parentElement);
+    if (bound.bottom < outer.top || bound.top > outer.bottom || bound.right < outer.left || bound.left > outer.right) {
+        this.blur();
+    }
+};
+
+ACore.install(SelectTextInput);
+
+export default SelectTextInput;

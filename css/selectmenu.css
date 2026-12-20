@@ -533,3 +533,54 @@
 /*.as-select-tree-leaf-menu[data-size="large"] {*/
 /*    */
 /*}*/
+
+.absol-selectmenu.as-select-text-input {
+    display: inline-flex;
+    width: 14em;
+    max-width: 100%;
+    cursor: default;
+}
+
+.as-select-text-input > input {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    border: 0;
+    padding: 0 var(--as-input-vertical-padding);
+    background: transparent;
+    font: inherit;
+    color: var(--dark-color);
+}
+
+.as-select-text-input > input:disabled {
+    color: inherit;
+}
+
+.as-select-text-input > input:focus {
+    outline: none;
+}
+
+.as-select-text-input > input[readonly] {
+    caret-color: transparent;
+    cursor: default;
+}
+
+.as-select-text-input > .absol-selectmenu-btn {
+    position: static;
+    flex: 0 0 30px;
+    pointer-events: auto;
+    cursor: pointer;
+    padding: 0;
+}
+
+.as-select-text-input > .absol-selectmenu-btn .mdi-dots-horizontal {
+    font-size: 20px;
+}
+
+.as-select-text-input.as-read-only > .absol-selectmenu-btn .mdi {
+    display: none;
+}
+
+.as-select-text-input > .absol-selectmenu-btn:disabled {
+    cursor: default;
+}
