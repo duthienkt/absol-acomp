@@ -1,5 +1,3 @@
-
-
 /**
  * Metadata for a file or directory. Optional fields depend on the backend.
  * @typedef {Object} FileStat
@@ -154,8 +152,6 @@ export function FinderFileSystem() {
 FinderFileSystem.prototype.supportedStatFields = SupportedStatFields.slice();
 
 
-
-
 FinderFileSystem.prototype.readDir = function (path) {
 
 };
@@ -167,6 +163,11 @@ FinderFileSystem.prototype.unlink = function (path) {
 FinderFileSystem.prototype.stat = function (path) {
 
 };
+
+FinderFileSystem.prototype.exits = function (path) {
+    return this.stat(path).then(stat => !!stat, () => false);
+};
+
 
 FinderFileSystem.prototype.rmdir = function (path) {
 
