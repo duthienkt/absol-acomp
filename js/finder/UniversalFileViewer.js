@@ -352,9 +352,18 @@ export function openUniversalFileViewerWindow(opt) {
 }
 
 
+export function openRemoteFileViewerWindow(opt) {
+    opt = Object.assign({}, opt);
+    var file = opt.file;
+    var url = typeof file === 'string' ? file : (file && file.url) || opt.url;
+    opt.fileInfo = fileInfoOf({ name: file && file.name, url: url });
+    opt.stat = { displayName: opt.fileInfo.name || url };
+    return openUniversalFileViewerWindow(opt);
+}
+
 export function openLocalFileViewerWindow(opt) {
     opt = Object.assign({}, opt);
-    var file = opt.file;//only support file or blob, not support blob-url
+    var file = opt.file;
     opt.fileInfo = fileInfoOf(file);
     opt.stat = {
         displayName: file.name
