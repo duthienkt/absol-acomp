@@ -17,6 +17,7 @@ var inputEvents = ['input', 'change', 'focus', 'blur'];
 function SelectTextInput() {
     AbstractInput.call(this);
     this._items = [];
+    this._selectedItem = null;
     this.$input = $('input', this);
     this.$dropdownBtn = $('button', this);
 
@@ -28,10 +29,13 @@ function SelectTextInput() {
     }, true);
     this.dropdownCtrl = new SelectTextInputDropdownController(this);
     this.$dropdownBtn.on('click', this.eventHandler.toggleDropdown);
-    this.$input.on('input', this.eventHandler.searchWhileTyping);
+    this.$input.on('input', () => {
+        this.eventHandler.syncSelection();
+        this.eventHandler.searchWhileTyping();
+    });
     this.lifecycleCtrl = new SMLifecycleController(this);
 
-    drillProperty(this, this.$input, ['value', 'placeholder']);
+    drillProperty(this, this.$input, 'placeholder');
     drillProperty(this, this.$selectlistBox, 'enableSearch');
     inputEvents.forEach(name => {
         this.$input.on(name, event => {
@@ -46,7 +50,7 @@ SelectTextInput.tag = 'selecttextinput';
 SelectTextInput.render = function () {
     return _({
         class: ['absol-selectmenu', 'as-select-text-input', 'as-empty'],
-        extendEvent: inputEvents,
+        extendEvent: inputEvents.concat(['select']),
         child: [
             {
                 tag: 'input',
@@ -85,7 +89,9 @@ SelectTextInput.prototype.updateDropdownButton = function () {
 SelectTextInput.property.items = {
     set: function (items) {
         this._items = Array.isArray(items) ? items.slice() : [];
-        this.$selectlistBox.items = this._items.map((text, index) => ({ text: text, value: index }));
+        this.$selectlistBox.items = this._items.map(item => typeof item === 'string'
+            ? { text: item, value: item }
+            : Object.assign({}, item));
         var empty = this._items.length === 0;
         this.classList.toggle('as-empty', empty);
         this.$dropdownBtn.hidden = empty;
@@ -95,6 +101,27 @@ SelectTextInput.property.items = {
     },
     get: function () {
         return this._items.slice();
+    }
+};
+
+SelectTextInput.property.value = {
+    set: function (value) {
+        this.$input.value = value;
+        this.eventHandler.syncSelection();
+    },
+    get: function () {
+        return this.$input.value;
+    }
+};
+
+SelectTextInput.property.selectedValue = {
+    set: function (value) {
+        var item = this.$selectlistBox.findItemByValue(value);
+        this.$input.value = item ? item.text : '';
+        this.eventHandler.applySelection(item);
+    },
+    get: function () {
+        return this._selectedItem ? this._selectedItem.value : null;
     }
 };
 
@@ -140,20 +167,34 @@ SelectTextInput.eventHandler.searchWhileTyping = function () {
 };
 
 SelectTextInput.eventHandler.syncSelection = function () {
-    var index = this._items.indexOf(this.value);
-    this.$selectlistBox.values = index < 0 ? [] : [index];
+    var text = this.value;
+    var items = this.$selectlistBox.items;
+    var selected = this._selectedItem;
+    var item = selected && items.find(item => String(item.text) === text && item.value === selected.value);
+    if (!item) item = items.find(item => String(item.text) === text);
+    this.eventHandler.applySelection(item || null);
+};
+
+SelectTextInput.eventHandler.applySelection = function (item) {
+    this._selectedItem = item;
+    this.$selectlistBox.values = item ? [item.value] : [];
 };
 
 SelectTextInput.eventHandler.pressItem = function (event) {
     var lastValue = this.value;
-    this.value = this._items[event.data.value];
+    var lastSelectedValue = this.selectedValue;
+    this.$input.value = event.data.text;
+    this.eventHandler.applySelection(event.data);
     var value = this.value;
+    var selectedValue = this.selectedValue;
     this.dropdownCtrl.blur();
     this.focusAtEnd();
-    if (value !== lastValue) {
-        this.emit('input', { type: 'input', target: this, value: value, lastValue: lastValue }, this);
-        this.emit('change', { type: 'change', target: this, value: value, lastValue: lastValue }, this);
+    if (value !== lastValue || selectedValue !== lastSelectedValue) {
+        var detail = { target: this, value: value, lastValue: lastValue, selectedValue: selectedValue, lastSelectedValue: lastSelectedValue };
+        this.emit('input', Object.assign({ type: 'input' }, detail), this);
+        this.emit('change', Object.assign({ type: 'change' }, detail), this);
     }
+    this.emit('select', { type: 'select', target: this, item: event.data, originalEvent: event }, this);
 };
 
 function SelectTextInputDropdownController(input) {
@@ -184,8 +225,6 @@ SelectTextInputDropdownController.prototype.open = function (isTyping) {
     if (this.isOpen || !this.input.isConnected || this.button.disabled || this.button.hidden) return;
 
     this.isTyping = isTyping;
-    if (isTyping) this.dropdown.values = [];
-    else this.input.eventHandler.syncSelection();
     this.isOpen = true;
     this.input.addClass('as-focus');
     this.button.attr('aria-expanded', 'true');
