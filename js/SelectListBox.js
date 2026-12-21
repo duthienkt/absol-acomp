@@ -219,7 +219,7 @@ SelectListBox.prototype._initProperty = function () {
     // this._filteredItems = [];// not need , only use when search
     this._preDisplayItems = [];
     this._displayItems = [];
-    this._searchCache = {};
+    this._searchCache = Object.create(null);
     this._displayValue = VALUE_NORMAL;
     this.displayValue = VALUE_NORMAL;
     this.items = [];
@@ -486,7 +486,7 @@ SelectListBox.prototype._updateItems = function () {
         this.itemHeight = this.itemHeightMode[0];
     }
     this._preDisplayItems = this._itemsToNodeList(this._items);
-    this._searchCache = {};
+    this._searchCache = Object.create(null);
     var estimateSize = measureListSize(this._itemNodeList);
     estimateSize.width = Math.min(this.widthLimit || Infinity, estimateSize.width);
     this._estimateSize = estimateSize;
