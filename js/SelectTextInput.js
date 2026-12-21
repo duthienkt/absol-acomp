@@ -17,7 +17,7 @@ var inputEvents = ['input', 'change', 'focus', 'blur'];
 function SelectTextInput() {
     AbstractInput.call(this);
     this._items = [];
-    this._selectedItem = null;
+    this._selectedValue = undefined;
     this.$input = $('input', this);
     this.$dropdownBtn = $('button', this);
 
@@ -96,8 +96,9 @@ SelectTextInput.property.items = {
         this.classList.toggle('as-empty', empty);
         this.$dropdownBtn.hidden = empty;
         this.updateDropdownButton();
+        if (this._selectedValue === undefined) this.eventHandler.syncSelection();
+        else this.selectedValue = this._selectedValue;
         if (this.dropdownCtrl.isTyping) this.eventHandler.searchWhileTyping();
-        this.eventHandler.syncSelection();
     },
     get: function () {
         return this._items.slice();
@@ -116,12 +117,15 @@ SelectTextInput.property.value = {
 
 SelectTextInput.property.selectedValue = {
     set: function (value) {
-        var item = this.$selectlistBox.findItemByValue(value);
-        this.$input.value = item ? item.text : '';
-        this.eventHandler.applySelection(item);
+        this._selectedValue = value;
+        var item = value === undefined ? null : this.$selectlistBox.findItemByValue(value);
+        if (item) this.$input.value = item.text;
+        this.$selectlistBox.values = item ? [item.value] : [];
     },
     get: function () {
-        return this._selectedItem ? this._selectedItem.value : null;
+        var value = this._selectedValue;
+        var item = value === undefined ? null : this.$selectlistBox.findItemByValue(value);
+        return item ? item.value : null;
     }
 };
 
@@ -169,14 +173,14 @@ SelectTextInput.eventHandler.searchWhileTyping = function () {
 SelectTextInput.eventHandler.syncSelection = function () {
     var text = this.value;
     var items = this.$selectlistBox.items;
-    var selected = this._selectedItem;
-    var item = selected && items.find(item => String(item.text) === text && item.value === selected.value);
+    var selected = this._selectedValue;
+    var item = selected !== undefined && items.find(item => String(item.text) === text && item.value === selected);
     if (!item) item = items.find(item => String(item.text) === text);
     this.eventHandler.applySelection(item || null);
 };
 
 SelectTextInput.eventHandler.applySelection = function (item) {
-    this._selectedItem = item;
+    this._selectedValue = item ? item.value : undefined;
     this.$selectlistBox.values = item ? [item.value] : [];
 };
 
