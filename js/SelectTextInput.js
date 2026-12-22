@@ -21,7 +21,7 @@ function SelectTextInput() {
     this.$input = $('input', this);
     this.$dropdownBtn = $('button', this);
 
-    this.$selectlistBox = _({ tag: 'selectlistbox' });
+    this.$selectlistBox = this.createDropdownBox();
     this.$selectlistBox.sponsorElement = this;
     this.$selectlistBox.on('pressitem', this.eventHandler.pressItem);
     this.$selectlistBox.on('mousedown', function (event) {
@@ -86,12 +86,32 @@ SelectTextInput.prototype.updateDropdownButton = function () {
     if (this.$dropdownBtn.hidden || this.$dropdownBtn.disabled) this.dropdownCtrl.blur();
 };
 
+SelectTextInput.prototype.createDropdownBox = function () {
+    return _({ tag: 'selectlistbox' });
+};
+
+SelectTextInput.prototype.normalizeItems = function (items) {
+    return Array.isArray(items) ? items.slice() : [];
+};
+
+SelectTextInput.prototype.getDropdownItems = function (items) {
+    return items.map(item => typeof item === 'string'
+        ? { text: item, value: item }
+        : Object.assign({}, item));
+};
+
+SelectTextInput.prototype.getItemsForSelection = function () {
+    return this.$selectlistBox.items;
+};
+
+SelectTextInput.prototype.getItems = function () {
+    return this._items.slice();
+};
+
 SelectTextInput.property.items = {
     set: function (items) {
-        this._items = Array.isArray(items) ? items.slice() : [];
-        this.$selectlistBox.items = this._items.map(item => typeof item === 'string'
-            ? { text: item, value: item }
-            : Object.assign({}, item));
+        this._items = this.normalizeItems(items);
+        this.$selectlistBox.items = this.getDropdownItems(this._items);
         var empty = this._items.length === 0;
         this.classList.toggle('as-empty', empty);
         this.$dropdownBtn.hidden = empty;
@@ -101,7 +121,7 @@ SelectTextInput.property.items = {
         if (this.dropdownCtrl.isTyping) this.eventHandler.searchWhileTyping();
     },
     get: function () {
-        return this._items.slice();
+        return this.getItems();
     }
 };
 
@@ -172,7 +192,7 @@ SelectTextInput.eventHandler.searchWhileTyping = function () {
 
 SelectTextInput.eventHandler.syncSelection = function () {
     var text = this.value;
-    var items = this.$selectlistBox.items;
+    var items = this.getItemsForSelection();
     var selected = this._selectedValue;
     var item = selected !== undefined && items.find(item => String(item.text) === text && item.value === selected);
     if (!item) item = items.find(item => String(item.text) === text);
