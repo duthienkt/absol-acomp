@@ -70,6 +70,24 @@ export function loadShowdown() {
     return showdownSync;
 }
 
+var ckeditor5Sync;
+
+export function loadCKEditor5() {
+    if (window.CKEDITOR5) return Promise.resolve(window.CKEDITOR5);
+    if (!ckeditor5Sync) {
+        ckeditor5Sync = loadScript('https://absoljs.dev/vendor/ckeditor5/ckeditor.js', undefined, undefined, false)
+            .then(() => {
+                if (!window.CKEDITOR5) throw new Error('CKEditor 5 did not initialize');
+                return window.CKEDITOR5;
+            })
+            .catch(() => {
+                ckeditor5Sync = null;
+                return null;
+            });
+    }
+    return ckeditor5Sync;
+}
+
 /**
  *
  * @param {Range} range
