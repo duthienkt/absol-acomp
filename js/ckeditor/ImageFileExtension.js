@@ -1,27 +1,17 @@
-import { $$, _ } from "../../ACore";
+import { escapeAttribute, insertHtml, registerButton } from "./CKEditor5Utils";
 
 var name = 'image_mgn';
 var command = 'image_mgn_dialog';
 
-function init(editor) {
-    editor.ui.addButton(command, {
-        label: 'Insert Image',
-        command: command,
-    });
-
-
-    editor.addCommand(command, {
-        exec: function (editor) {
-
-            if (window.contentModule && window.contentModule.chooseFile) {
-                window.contentModule.chooseFile({ type: "image_file" }).then(function (result) {
-                    if (result instanceof Array) result = result[0];
-                    if (result) {
-                        editor.insertHtml('<img alt="'+(result.title|| result.name)+'" src="'+result.url+'"  style="max-width: 100%; border-width: 1px; border-style: solid;"/>')
-                    }
-                }.bind(this));
-            }
-        }
+function initCKEditor5(editor, holder) {
+    registerButton(editor, holder, command, 'Insert image', function () {
+        if (!window.contentModule || !window.contentModule.chooseFile) return;
+        window.contentModule.chooseFile({ type: 'image_file' }).then(function (result) {
+            if (result instanceof Array) result = result[0];
+            if (!result) return;
+            var alt = result.title || result.name || '';
+            insertHtml(editor, '<img alt="' + escapeAttribute(alt) + '" src="' + escapeAttribute(result.url) + '" style="max-width: 100%; border-width: 1px; border-style: solid;">');
+        });
     });
 }
 
@@ -40,11 +30,7 @@ function implicit(data, placeHolderElt) {
 export default {
     name: name,
     command: command,
-    // implicit: implicit,
-    // explicit: explicit,
-    plugin: {
-        init: init
-    }
+    initCKEditor5: initCKEditor5
 }
 
 /***

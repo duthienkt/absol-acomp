@@ -14,6 +14,7 @@ import DynamicCSS from "absol/src/HTML5/DynamicCSS";
 import CopyTablesExtension from "./CopyTablesExtension";
 import CopyTableExtension from "./CopyTableExtension";
 import CopyFullHtmlExtension from "./CopyFullHtmlExtension";
+import { loadCKEditor5 } from "../utils";
 
 var ckContentStyleUrl;
 var ckPluginInitialized = false;
@@ -58,7 +59,7 @@ export var CKStylesSetDefault = [
     }
 ];
 
-export function ckInit() {
+function ckInitCKEditor4() {
     if (!window.CKEDITOR) return;
     if (ckPluginInitialized) return;
 
@@ -87,7 +88,7 @@ export function ckInit() {
     });
 }
 
-export function ckMakeDefaultConfig(config, extensions, holderElt) {
+function ckMakeDefaultConfigCKEditor4(config, extensions, holderElt) {
     ckInit();
     var userImageFileDialog = !!(window.contentModule && window.contentModule.chooseFile);
 
@@ -291,4 +292,177 @@ export function ckMakeDefaultConfig(config, extensions, holderElt) {
 
 export function ckAddDefaultStyleSet(ckEditor) {
 
+}
+
+var ckEditor5Ready;
+var CKEditor5ExtensionsPlugin;
+
+function appendStylesheet(href) {
+    var existing = Array.prototype.some.call(document.querySelectorAll('link[rel="stylesheet"]'), function (link) {
+        return link.href === href;
+    });
+    if (!existing) {
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        document.head.appendChild(link);
+    }
+}
+
+function makeCKEditor5ExtensionsPlugin(CKEDITOR5) {
+    if (!CKEditor5ExtensionsPlugin) {
+        CKEditor5ExtensionsPlugin = class extends CKEDITOR5.Plugin {
+            init() {
+                var editor = this.editor;
+                var holder = editor.config.get('absolEditor');
+                if (!holder) return;
+                holder._extensions.forEach(function (name) {
+                    var extension = CKExtensionDict[name];
+                    if (extension && extension.initCKEditor5) {
+                        extension.initCKEditor5(editor, holder);
+                    }
+                });
+            }
+
+            static get pluginName() {
+                return 'AbsolACompCKEditor5Extensions';
+            }
+        };
+    }
+    return CKEditor5ExtensionsPlugin;
+}
+
+export function ckInit() {
+    if (!ckEditor5Ready) {
+        ckEditor5Ready = loadCKEditor5().then(function (CKEDITOR5) {
+            if (!CKEDITOR5) return null;
+            appendStylesheet('https://absoljs.dev/vendor/ckeditor5/ckeditor5.css');
+            appendStylesheet('https://absoljs.dev/vendor/ckeditor5/ckeditor5-content.css');
+            appendStylesheet('https://absol.cf/vendor/materialdesignicons/materialdesignicons.css');
+            appendStylesheet('https://fonts.googleapis.com/icon?family=Material+Icons');
+            if (!document.querySelector('style[data-as-ckeditor5-content]')) {
+                var style = document.createElement('style');
+                style.setAttribute('data-as-ckeditor5-content', '');
+                style.textContent = ckContentStyleText.replace(/\.cke_contents_ltr/g, '.ck-content');
+                document.head.appendChild(style);
+            }
+            makeCKEditor5ExtensionsPlugin(CKEDITOR5);
+            return CKEDITOR5;
+        }).catch(function () {
+            ckEditor5Ready = null;
+            return null;
+        });
+    }
+    return ckEditor5Ready;
+}
+
+function getEnabledExtensions(extensions) {
+    return arrayUnique((extensions || []).concat([
+        'image_mgn', 'video', 'mdi', CopyCellContentExtension.name, CopyTableExtension.name,
+        CopyTablesExtension.name, CopyFullHtmlExtension.name
+    ])).filter(function (name) {
+        return !!CKExtensionDict[name];
+    });
+}
+
+function getExtensionCommands(extensions) {
+    return extensions.map(function (name) {
+        var extension = CKExtensionDict[name];
+        return extension && extension.command;
+    }).filter(Boolean);
+}
+
+function normalizeToolbarItem(item, commands, hasImageFileDialog) {
+    var legacyNames = {
+        Bold: 'bold', Italic: 'italic', NumberedList: 'numberedList', BulletedList: 'bulletedList',
+        Outdent: 'outdent', Indent: 'indent', Link: 'link', Blockquote: 'blockQuote',
+        Table: 'insertTable', Paragraph: 'heading', Format: 'heading'
+    };
+    if (item === 'Image') item = hasImageFileDialog ? 'image_mgn_dialog' : null;
+    item = legacyNames[item] || item;
+    var builtInItems = [
+        'heading', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'outdent', 'indent',
+        'uploadImage', 'blockQuote', 'insertTable', 'mediaEmbed', 'undo', 'redo'
+    ];
+    return builtInItems.indexOf(item) >= 0 || commands.indexOf(item) >= 0 ? item : null;
+}
+
+function getToolbarConfig(toolbar, mode, commands, hasImageFileDialog) {
+    if (toolbar === 'SIMPLE') {
+        return { items: ['bold', 'italic', 'bulletedList', 'numberedList', 'link'].concat(commands) };
+    }
+    if (toolbar === 'BASIC') {
+        return { items: ['heading', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'insertTable'].concat(commands) };
+    }
+    if (!toolbar || toolbar === 'ADVANCED') {
+        return {
+            items: ['heading', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'outdent', 'indent',
+                'blockQuote', 'insertTable', 'mediaEmbed', 'undo', 'redo'].concat(
+                hasImageFileDialog ? ['image_mgn_dialog'] : [], commands
+            )
+        };
+    }
+
+    var items;
+    if (Array.isArray(toolbar)) {
+        items = toolbar.reduce(function (result, group) {
+            if (group && Array.isArray(group.items)) result.push.apply(result, group.items);
+            else if (typeof group === 'string') result.push(group);
+            return result;
+        }, []);
+    }
+    else if (toolbar && Array.isArray(toolbar.items)) {
+        items = toolbar.items.slice();
+    }
+    else {
+        return toolbar;
+    }
+    items = items.map(function (item) {
+        return item === '|' ? item : normalizeToolbarItem(item, commands, hasImageFileDialog);
+    }).filter(function (item) {
+        return item !== null;
+    });
+    return { items: items, shouldNotGroupWhenFull: true };
+}
+
+export function ckMakeDefaultConfig(config, extensions, holderElt) {
+    config = Object.assign({}, config || {});
+    extensions = getEnabledExtensions(extensions);
+    holderElt._extensions = extensions;
+
+    var hasImageFileDialog = !!(window.contentModule && window.contentModule.chooseFile);
+    var commands = getExtensionCommands(extensions).filter(function (command) {
+        return command !== 'image_mgn_dialog' || hasImageFileDialog;
+    });
+    var toolbar = getToolbarConfig(config.toolbar, holderElt.mode, commands, hasImageFileDialog);
+    var userPlugins = Array.isArray(config.extraPlugins) ? config.extraPlugins.filter(function (plugin) {
+        return typeof plugin === 'function';
+    }) : [];
+
+    config.extraPlugins = userPlugins.concat(makeCKEditor5ExtensionsPlugin(window.CKEDITOR5));
+    config.toolbar = toolbar;
+    config.image = Object.assign({ toolbar: ['imageTextAlternative'] }, config.image);
+    config.heading = Object.assign({}, config.heading || {});
+    config.heading.options = (config.heading.options || [
+        { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+        { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
+        { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' },
+        { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' }
+    ]).concat([
+        { model: 'notice', view: { name: 'p', classes: ['as-ck-alert', 'as-variant-notice'] }, title: 'Notice', class: 'ck-heading_notice' },
+        { model: 'warning', view: { name: 'p', classes: ['as-ck-alert', 'as-variant-warning'] }, title: 'Warning', class: 'ck-heading_warning' },
+        { model: 'tip', view: { name: 'p', classes: ['as-ck-alert', 'as-variant-info'] }, title: 'Tip', class: 'ck-heading_tip' },
+        { model: 'success', view: { name: 'p', classes: ['as-ck-alert', 'as-variant-success'] }, title: 'Success', class: 'ck-heading_success' }
+    ]);
+
+    if (config.contentsCss) {
+        (Array.isArray(config.contentsCss) ? config.contentsCss : [config.contentsCss]).forEach(appendStylesheet);
+    }
+    delete config.contentsCss;
+    delete config.stylesSet;
+    delete config.entities;
+    delete config.allowedContent;
+    delete config.width;
+    delete config.height;
+    return config;
 }

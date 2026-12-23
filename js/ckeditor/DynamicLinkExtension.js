@@ -1,34 +1,34 @@
 import { $$, _ } from "../../ACore";
 import { resolveDynamicLink } from "../utils";
+import { emitCommand, getSelectedObject, insertObject, registerButton, registerInlineObject } from "./CKEditor5Utils";
 
 var name = 'dynamic_link';
 var command = 'insert_dynamic_link';
 
-function init(editor) {
-    editor.widgets.add(name, {
-        button: 'Create Dynamic Link',
-        template:
-            '<a class="as-ck-widget-dynamic-link" data-link-id="1234" href="https://absol.cf">absol.cf</a>',
-        allowedContent: 'a(!as-ck-widget-dynamic-link)',
-        requiredContent: 'a(as-ck-widget-dynamic-link)',
-        upcast: function (element) {
-            return element.name === 'a' && element.hasClass('as-ck-widget-dynamic-link');
+function initCKEditor5(editor, holder) {
+    registerInlineObject(editor, 'asDynamicLink', 'a', 'as-ck-widget-dynamic-link', {
+        attributes: ['linkId', 'fragment', 'href', 'text'],
+        toModel: function (viewElement) {
+            return {
+                linkId: viewElement.getAttribute('data-link-id') || '',
+                fragment: viewElement.getAttribute('data-fragment') || '',
+                href: viewElement.getAttribute('href') || '',
+                text: viewElement.getChild(0) ? viewElement.getChild(0).data : ''
+            };
+        },
+        toView: function (attributes, writer, conversionName) {
+            var viewAttributes = { class: 'as-ck-widget-dynamic-link' };
+            if (attributes.linkId) viewAttributes['data-link-id'] = attributes.linkId;
+            if (attributes.fragment) viewAttributes['data-fragment'] = attributes.fragment;
+            if (attributes.href) viewAttributes.href = attributes.href;
+            if (conversionName === 'editingDowncast') viewAttributes.contenteditable = 'false';
+            var viewElement = writer.createContainerElement('a', viewAttributes);
+            writer.insert(writer.createPositionAt(viewElement, 0), writer.createText(attributes.text || ''));
+            return viewElement;
         }
     });
-
-
-    editor.ui.addButton(command, {
-        label: 'Insert Dynamic Link',
-        command: command,
-    });
-
-
-    editor.addCommand(command, {
-        exec: function (editor) {
-            if (editor.placeHolderElt) {
-                editor.placeHolderElt.emit('command', { command: command, target: editor, type: 'command' });
-            }
-        }
+    registerButton(editor, holder, command, 'Insert dynamic link', function () {
+        emitCommand(holder, editor, command);
     });
 }
 
@@ -49,10 +49,10 @@ function implicit(data, placeHolderElt) {
         anchorData.id = elt.getAttribute('data-link-id');
         anchorData.fragment = elt.getAttribute('data-fragment');
         anchorData.href = elt.getAttribute('href');
-        anchorData.text = elt.innerHTML;
+        anchorData.text = elt.textContent;
         var resolved = resolveDynamicLink(placeHolderElt.dynamicLinks, anchorData);
         elt.attr(resolved.attr);
-        elt.innerHTML = resolved.text;
+        elt.textContent = resolved.text;
         // //return
         // var id = elt.getAttribute('data-link-id');
         // var info = placeHolderElt.dynamicLinks && placeHolderElt.dynamicLinks[id];
@@ -70,10 +70,7 @@ export default {
     command: command,
     implicit: implicit,
     explicit: explicit,
-    plugin: {
-        requires: 'widget',
-        init: init
-    },
+    initCKEditor5: initCKEditor5,
     extendMethods: {
         /***
          * @this CKPlaceholder
@@ -84,22 +81,23 @@ export default {
          *
          */
         insertDynamicLink: function (id, href, text) {
-            var info = (this.dynamicLinks && this.dynamicLinks[id]) || { href:'.', text: location.href };
-            if (!href){
+            var info = (this.dynamicLinks && this.dynamicLinks[id]) || { href: '.', text: location.href };
+            if (!href) {
                 href = info.href;
             }
-            if (!text){
+            if (!text) {
                 text = info.text;
             }
-            this.editor.insertHtml('<a class="as-ck-widget-dynamic-link" data-link-id="'+id+'" href="'+href+'">' + text + '</a>')
+            insertObject(this.editor, 'asDynamicLink', {
+                linkId: String(id),
+                href: href,
+                text: text || '',
+                fragment: info.fragment || ''
+            });
         },
         getSelectedDynamicLink: function () {
-            var sel = this.editor.getSelection();
-            if (!sel) return null;
-            var elt = sel.getSelectedElement();
-            if (!elt) return null;
-            if (!elt.hasClass('cke_widget_wrapper_as-ck-widget-dynamic-link')) return null;
-            return (elt.$.firstChild &&  elt.$.firstChild.getAttribute('data-link-id')) || null;
+            var element = getSelectedObject(this.editor, 'asDynamicLink');
+            return element ? element.getAttribute('linkId') : null;
         }
     }
 }

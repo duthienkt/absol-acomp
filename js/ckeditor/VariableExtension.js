@@ -1,34 +1,31 @@
 import { $$, _ } from "../../ACore";
 import TemplateString from "absol/src/JSMaker/TemplateString";
+import { emitCommand, escapeAttribute, getSelectedObject, insertObject, registerButton, registerInlineObject } from "./CKEditor5Utils";
 
 var name = 'variable';
 var command = 'insert_variable';
 
-function init(editor) {
-    editor.widgets.add(name, {
-        button: 'Create Variable',
-        template:
-            '<span class="as-ck-widget-variable" title="variable">variable</span>',
-        allowedContent: 'span(!as-ck-widget-variable)',
-        requiredContent: 'span(as-ck-widget-variable)',
-        upcast: function (element) {
-            return element.name === 'span' && element.hasClass('as-ck-widget-variable');
+function initCKEditor5(editor, holder) {
+    registerInlineObject(editor, 'asVariable', 'span', 'as-ck-widget-variable', {
+        attributes: ['variable', 'title'],
+        toModel: function (viewElement) {
+            return {
+                variable: viewElement.getAttribute('data-variable') ||
+                    (viewElement.getChild(0) ? viewElement.getChild(0).data : ''),
+                title: viewElement.getAttribute('title') || ''
+            };
+        },
+        toView: function (attributes, writer, conversionName) {
+            var viewAttributes = { class: 'as-ck-widget-variable' };
+            if (attributes.title) viewAttributes.title = attributes.title;
+            if (conversionName === 'editingDowncast') viewAttributes.contenteditable = 'false';
+            var viewElement = writer.createContainerElement('span', viewAttributes);
+            writer.insert(writer.createPositionAt(viewElement, 0), writer.createText(attributes.variable || ''));
+            return viewElement;
         }
     });
-
-
-    editor.ui.addButton(command, {
-        label: 'Insert Variable',
-        command: command,
-    });
-
-
-    editor.addCommand(command, {
-        exec: function (editor) {
-            if (editor.placeHolderElt) {
-                editor.placeHolderElt.emit('command', { command: command, target: editor, type: 'command' });
-            }
-        }
+    registerButton(editor, holder, command, 'Insert variable', function () {
+        emitCommand(holder, editor, command);
     });
 }
 
@@ -37,8 +34,8 @@ var parserDiv = _('div');
 function explicit(data, placeHolderElt) {
     parserDiv.innerHTML = data;
     $$('.as-ck-widget-variable', parserDiv).forEach(function (elt) {
-        var text = elt.innerHTML;
-        elt.parentElement.replaceChild(_({ text: text }), elt)
+        var text = elt.textContent || '';
+        elt.parentElement.replaceChild(_({ text: text }), elt);
     });
     return parserDiv.innerHTML;
 }
@@ -63,18 +60,15 @@ export default {
     command: command,
     implicit: implicit,
     explicit: explicit,
-    plugin: {
-        requires: 'widget',
-        init: init
-    },
+    initCKEditor5: initCKEditor5,
     extendMethods: {
         makeVariableHtml: function (variable, text) {
-            variable = variable.trim();
+            variable = (variable || '').trim();
             if (this.variables && this.variables[variable]) {
                 text = this.variables[variable].text;
             }
             text = text || variable;
-            return '<span class="as-ck-widget-variable"  title="' + text + '">' + variable.trim() + '</span>';
+            return '<span class="as-ck-widget-variable" title="' + escapeAttribute(text) + '">' + escapeAttribute(variable) + '</span>';
         },
         /***
          * @this CKPlaceholder
@@ -83,17 +77,13 @@ export default {
          *
          */
         insertVariable: function (variable, text) {
-            this.editor.insertHtml(this.makeVariableHtml(variable, text));
+            variable = (variable || '').trim();
+            if (this.variables && this.variables[variable]) text = this.variables[variable].text;
+            insertObject(this.editor, 'asVariable', { variable: variable, title: text || variable });
         },
         getSelectedVariable: function () {
-            var sel = this.editor.getSelection();
-            if (!sel) return null;
-            var elt = sel.getSelectedElement();
-            if (!elt) return null;
-            if (!elt.hasClass('cke_widget_wrapper_as-ck-widget-variable')) return null;
-            var exp = elt.getText();
-            exp = exp.trim();
-            return exp;
+            var element = getSelectedObject(this.editor, 'asVariable');
+            return element ? element.getAttribute('variable') : null;
         }
     }
 }

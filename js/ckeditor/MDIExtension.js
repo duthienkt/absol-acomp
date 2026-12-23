@@ -1,73 +1,66 @@
-import ACore, { $$, $, _ } from "../../ACore";
+import { $, _ } from "../../ACore";
 import { findMaxZIndex } from "../utils";
 import MDIPicker from "../MDIPicker";
 import AElement from "absol/src/HTML5/AElement";
+import { insertObject, registerButton, registerInlineObject } from "./CKEditor5Utils";
 
 var name = 'mdi';
 
 var command = 'mdi_dialog';
 
 
-function init(editor) {
-    editor.widgets.add(name, {
-        button: 'Change MDI icon',
-        template: '<span class="mdi"></span>',
-        allowedContent: 'span(!as-ck-widget-mdi)',
-        requiredContent: 'span(as-ck-widget-mdi)',
-        upcast: function (element) {
-            return element.name === 'div' && element.hasClass('mdi');
+function initCKEditor5(editor, holder) {
+    registerInlineObject(editor, 'asMdi', 'span', 'as-ck-widget-mdi', {
+        attributes: ['icon'],
+        toModel: function (viewElement) {
+            var classes = viewElement.getAttribute('class') || '';
+            var icon = classes.split(/\s+/).filter(function (className) {
+                return className.indexOf('mdi-') === 0;
+            })[0] || '';
+            return { icon: icon.replace(/^mdi-/, '') };
         },
-
-    });
-
-    editor.ui.addButton(command, {
-        label: 'Insert MDI',
-        command: command,
-    });
-
-    editor.addCommand(command, {
-        exec: function (editor) {
-            var btn = $('.cke_button.cke_button__mdi_dialog', editor.container.$);
-            if (!btn) return;//unknown error
-            var zIndex = findMaxZIndex(btn) + 2e3;
-            var picker = _({
-                tag: MDIPicker,
-                style: {
-                    zIndex: zIndex,
-                },
-                attr: {
-                    tabindex: 1
-                },
-                on: {
-                    pick: (event) => {
-                        picker.followTarget = null;
-                        picker.selfRemove();
-                        editor.insertHtml(`<span class="as-ck-widget-mdi mdi mdi-${event.icon}">&nbsp;</span>`);
-                    }
-                }
-            }).addTo(document.body);
-            picker.followTarget = btn;
-            setTimeout(() => {
-                picker.focus();
-            }, 100);
-            picker.on('blur', () => {
-                setTimeout(() => {
-                    if (!document.activeElement || !AElement.prototype.isDescendantOf.call(document.activeElement, picker)) {
-                        picker.followTarget = null;
-                        picker.selfRemove();
-                    }
-                }, 200);
-            }, true);
+        toView: function (attributes, writer, conversionName) {
+            var iconClass = attributes.icon ? ' mdi mdi-' + attributes.icon : ' mdi';
+            var viewAttributes = { class: 'as-ck-widget-mdi' + iconClass };
+            if (conversionName === 'editingDowncast') viewAttributes.contenteditable = 'false';
+            var viewElement = writer.createContainerElement('span', viewAttributes);
+            writer.insert(writer.createPositionAt(viewElement, 0), writer.createText('\u00a0'));
+            return viewElement;
         }
+    });
+    registerButton(editor, holder, command, 'Insert MDI icon', function () {
+        var buttonView = holder._extensionButtons && holder._extensionButtons[command];
+        var button = buttonView && buttonView.element ? $(buttonView.element) : holder;
+        var picker = _({
+            tag: MDIPicker,
+            style: { zIndex: findMaxZIndex(button) + 2e3 },
+            attr: { tabindex: 1 },
+            on: {
+                pick: function (event) {
+                    picker.followTarget = null;
+                    picker.selfRemove();
+                    insertObject(editor, 'asMdi', { icon: event.icon });
+                }
+            }
+        }).addTo(document.body);
+        picker.followTarget = button;
+        setTimeout(function () {
+            picker.focus();
+        }, 100);
+        picker.on('blur', function () {
+            setTimeout(function () {
+                if (!document.activeElement || !AElement.prototype.isDescendantOf.call(document.activeElement, picker)) {
+                    picker.followTarget = null;
+                    picker.selfRemove();
+                }
+            }, 200);
+        }, true);
     });
 }
 
 
 export default {
-    init: init,
     name: name,
     command: command,
-    plugin: {
-        init: init
-    }
+    initCKEditor5: initCKEditor5
 }
