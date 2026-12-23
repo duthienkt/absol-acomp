@@ -64,6 +64,10 @@
     background-color: var(--as-input-output-background-color);
 }
 
+.ac-time-input.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
 .ac-time-input.as-read-only.as-border-none .as-time-input-icon-btn {
     display: none;
 }

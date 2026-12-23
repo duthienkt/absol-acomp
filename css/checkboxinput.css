@@ -242,6 +242,23 @@ label.as-checkbox-input.as-disabled:hover {
     color: var(--as-disabled-text-color);
 }
 
+label.as-checkbox-input.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled),
+label.as-checkbox-input.as-background-output:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
+label.as-checkbox-input.as-checked.as-read-only[data-variant="check-box"]:not(.as-border-none):not(.as-background-none):not(.as-disabled),
+label.as-checkbox-input.as-checked.as-read-only[data-variant="check-circle"]:not(.as-border-none):not(.as-background-none):not(.as-disabled),
+label.as-checkbox-input.as-checked.as-background-output[data-variant="check-box"]:not(.as-border-none):not(.as-background-none):not(.as-disabled),
+label.as-checkbox-input.as-checked.as-background-output[data-variant="check-circle"]:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    color: var(--primary-color);
+}
+
+label.as-checkbox-input.as-checked.as-read-only[data-variant="reject-circle"]:not(.as-border-none):not(.as-background-none):not(.as-disabled),
+label.as-checkbox-input.as-checked.as-background-output[data-variant="reject-circle"]:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    color: #EF4444;
+}
+
 
 .as-checkbox-input > svg {
     width: 100%;

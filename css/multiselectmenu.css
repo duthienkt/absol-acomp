@@ -31,6 +31,10 @@
     background-color: var(--as-input-output-background-color);
 }
 
+.as-multi-select-menu.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
 
 .as-multi-select-menu[data-size="large"] {
     min-height: var(--large-size);

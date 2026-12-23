@@ -147,6 +147,10 @@
     pointer-events: none;
 }
 
+.as-location-input.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
 .as-location-input[data-size="regular"] {
     --base-size: var(--default-size);
     border-radius: var(--default-radius);

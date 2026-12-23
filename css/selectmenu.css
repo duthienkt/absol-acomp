@@ -363,6 +363,11 @@
     background-color: var(--as-input-output-background-color);
 }
 
+.as-select-menu.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled),
+.absol-selectmenu.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
 /***********************************************************************************************************************/
 
 .am-selectmenu-modal {

@@ -24,6 +24,11 @@
     background-color: var(--as-input-output-background-color);
 }
 
+.absol-number-input.as-read-only:not(.as-border-none):not(.as-background-none):not(.absol-disabled),
+.absol-number-input.as-read-only:not(.as-border-none):not(.as-background-none):not(.absol-disabled) input {
+    background-color: var(--as-input-output-background-color);
+}
+
 .absol-number-input[data-size="large"] {
     height: var(--large-size);
     border-radius: var(--large-radius);

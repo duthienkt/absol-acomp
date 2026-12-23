@@ -57,6 +57,16 @@ input:checked + .absol-switch-slider:before {
     transform: translateX(1em);
 }
 
+.absol-switch.as-read-only:not(.as-border-none):not(.as-background-none):not(.disabled) .absol-switch-slider,
+.absol-switch.as-background-output:not(.as-border-none):not(.as-background-none):not(.disabled) .absol-switch-slider {
+    background-color: var(--as-input-output-background-color);
+}
+
+.absol-switch.as-read-only:not(.as-border-none):not(.as-background-none):not(.disabled) input:checked + .absol-switch-slider:before,
+.absol-switch.as-background-output:not(.as-border-none):not(.as-background-none):not(.disabled) input:checked + .absol-switch-slider:before {
+    background-color: var(--primary-color);
+}
+
 /* Rounded absol-switch-sliders */
 .absol-switch.square .absol-switch-slider {
     border-radius: 0;

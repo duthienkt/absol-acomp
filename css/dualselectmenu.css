@@ -98,6 +98,10 @@
     background-color: var(--as-input-output-background-color);
 }
 
+.as-dual-select-menu.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
 .as-dual-select-menu.as-mobile .absol-selectmenu-holder-item{
     position: relative;
     height: 100%;

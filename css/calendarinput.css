@@ -14,6 +14,10 @@
     border: none;
 }
 
+.absol-calendar-input.as-read-only:not(.as-border-none):not(.as-background-none):not(.absol-disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
 .absol-calendar-input.as-border-none > input {
     text-align: left;
     padding-left: 0;

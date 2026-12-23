@@ -189,6 +189,11 @@
     background-color: var(--as-input-output-background-color);
 }
 
+.as-date-input.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled),
+.as-multi-date-input.as-read-only:not(.as-border-none):not(.as-background-none):not(.as-disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
 .as-date-input.as-border-none {
     border: transparent;
     background-color: transparent;
@@ -314,7 +319,6 @@
     display: none;
 }
 
-    /* Read-only keeps the default white background, like DateInput. */
 .as-multi-date-input.as-background-none,
 .as-multi-date-input.as-border-none {
     background-color: transparent;

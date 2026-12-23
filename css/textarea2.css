@@ -27,6 +27,11 @@
     background-color: var(--as-input-output-background-color);
 }
 
+.absol-textarea2[readonly]:not(.as-border-none):not(.as-background-none):not(:disabled),
+.absol-textarea2.as-read-only:not(.as-border-none):not(.as-background-none):not(:disabled) {
+    background-color: var(--as-input-output-background-color);
+}
+
 .absol-textarea2.as-border-none {
     border: none;
     outline: none;
