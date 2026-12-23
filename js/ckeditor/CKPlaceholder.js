@@ -1,26 +1,20 @@
 import ACore, { _ } from "../../ACore";
 import '../../css/ckplaceholder.css';
-import { CKExtensionDict, CKExtensions, ckInit, ckMakeDefaultConfig } from "./plugins";
+import { CKExtensionDict, ckInit, ckMakeDefaultConfig } from "./plugins";
 import CKStickyToolbarController from "./CKStickyToolbarController";
-import Dom from "absol/src/HTML5/Dom";
-import { isRealNumber } from "../utils";
 import { AbstractInput } from "../Abstraction";
 import { mixClass } from "absol/src/HTML5/OOP";
-
-Dom.documentReady.then(function () {
-    setTimeout(ckInit, 100);
-});
 
 /***
  * @extends AElement
  * @constructor
  */
 function CKPlaceholder() {
-    ckInit();
     this.$attachhook = _('attachhook').addTo(this);
     this.$attachhook.once('attached', this.eventHandler.attached);
     this._pendingData = '';
     this.isReady = false;
+    this._initializing = false;
     this.editor = null;
     this._extensions = [];
     this._config = this._makeInitConfig();
@@ -54,7 +48,7 @@ CKPlaceholder.tag = 'CKPlaceholder'.toLowerCase();
 
 CKPlaceholder.render = function () {
     return _({
-        extendEvent: ['editorcreated', 'editorready', 'change', 'command', 'focus'],
+        extendEvent: ['editorcreated', 'editorready', 'editorerror', 'change', 'command', 'focus'],
         class: 'as-ck-placeholder'
     });
 };
@@ -70,7 +64,7 @@ CKPlaceholder.prototype.mode = 'replace';
 CKPlaceholder.prototype._implicit = function (data) {
     if (typeof data !== "string") data = '';
     var self = this;
-    return this._extensions.reverse().reduce(function (ac, cr) {
+    return this._extensions.slice().reverse().reduce(function (ac, cr) {
         var extension = CKExtensionDict[cr];
         if (extension.implicit) {
             ac = extension.implicit(ac, self);
@@ -110,11 +104,11 @@ CKPlaceholder.prototype.focus = function () {
     try {
         HTMLElement.prototype.focus.call(this);
         if (this.editor) {
-            this.editor.focus();
+            this.editor.editing.view.focus();
         }
         else {
             this.once('editorready', () => {
-                this.editor.focus();
+                if (this.editor) this.editor.editing.view.focus();
             })
         }
     }
@@ -126,15 +120,6 @@ CKPlaceholder.prototype.focus = function () {
 
 
 CKPlaceholder.prototype.selectNext = function () {
-    var editor = this.editor;
-    if (!editor) return;
-    var ranges = editor.getSelection().getRanges();
-    // var startIndex = editor.element.getHtml().indexOf(findString);
-    // if (startIndex != -1)  {
-    //     ranges[0].setStart(element.getFirst(), startIndex);
-    //     ranges[0].setEnd(element.getFirst(), startIndex + findString.length);
-    //     sel.selectRanges([ranges[0]]);
-    // }
 };
 
 /***
@@ -143,65 +128,115 @@ CKPlaceholder.prototype.selectNext = function () {
  */
 CKPlaceholder.eventHandler = {};
 
+function normalizeSize(value) {
+    if (typeof value === 'number' && isFinite(value)) return value + 'px';
+    return typeof value === 'string' ? value.trim() : '';
+}
+
 /***
  * @this CKPlaceholder
  */
 CKPlaceholder.eventHandler.attached = function () {
     this.$attachhook.remove();
-    var config = this.config;
-    var width, height;
-    /**** as-ckeditor-wrapper support form - temp fixed ***/
-    if (this.parentElement.hasClass && this.parentElement.hasClass('as-ckeditor-wrapper')) {
-        width = this.parentElement.style.getPropertyValue('--as-width');
-        height = this.parentElement.style.getPropertyValue('--as-height');
+    this._initializing = true;
+    var pendingData = this._pendingData;
+    var config = Object.assign({}, this.config);
+    var parent = this.parentElement;
+    var isWrapper = parent && parent.hasClass && parent.hasClass('as-ckeditor-wrapper');
+    var wrapperWidth = isWrapper ? normalizeSize(parent.style.getPropertyValue('--as-width')) : '';
+    var wrapperHeight = isWrapper ? normalizeSize(parent.style.getPropertyValue('--as-height')) : '';
+    var styleWidth = normalizeSize(this.style.width);
+    var styleHeight = normalizeSize(this.style.height);
+    this._requestedWidth = wrapperWidth || styleWidth || normalizeSize(config.width);
+    this._frameHeight = this.mode === 'replace' ? wrapperHeight || styleHeight : '';
+    this._requestedHeight = this._frameHeight || (this.mode === 'replace' ? normalizeSize(config.height) : '');
+    if (this._requestedWidth && styleWidth !== this._requestedWidth) this.style.width = this._requestedWidth;
+    if (this.mode !== 'replace' && (wrapperHeight || !styleHeight && config.height != null)) {
+        this.style.height = wrapperHeight || normalizeSize(config.height);
     }
-
-    width = width || this.style.width;
-    if (width.endsWith('px')) config.width = width;
-    height = height || this.style.height;
-    if (height.endsWith('px')) config.height = height;
-    config = ckMakeDefaultConfig(this.config, this.extensions, this);
-    if (this.readOnly) {
-        config.readOnly = true;
-    }
-    this.editor = this.mode === 'replace' ? CKEDITOR.replace(this, config) : CKEDITOR.inline(this, config);
-    this.editor.placeHolderElt = this;
-    this.editor.on('instanceReady', this.eventHandler.instanceReady);
-    this.editor.on('change', this.eventHandler.change);
     if (this.mode === 'replace') {
-        this.editor.on('focus', function (event) {
-            this.emit('focus', { target: this, type: 'focus', originalEvent: event });
-        }.bind(this));
+        if (this._frameHeight && styleHeight !== this._frameHeight) this.style.height = this._frameHeight;
+        if (this._frameHeight) this.addClass('as-ck-has-frame-height');
+        else this.removeClass('as-ck-has-frame-height');
     }
-    this._extensions.forEach(function (name) {
-        var e = CKExtensionDict[name];
-        if (e && e.extendMethods) {
-            Object.assign(this, e.extendMethods);
-        }
-    }.bind(this));
-    this.emit('editorcreated', { type: 'editorcreated', target: this, editor: this.editor }, this);
 
+    ckInit().then(function (CKEDITOR5) {
+        if (!CKEDITOR5) throw new Error('Unable to load CKEditor 5');
+        config = ckMakeDefaultConfig(config, this.extensions, this);
+        config.absolEditor = this;
+        this._extensions.forEach(function (name) {
+            var extension = CKExtensionDict[name];
+            if (extension && extension.extendMethods) {
+                Object.assign(this, extension.extendMethods);
+            }
+        }.bind(this));
+        config.initialData = this._implicit(pendingData);
+
+        this._editorSource = document.createElement('div');
+        this._editorSource.className = 'as-ck-editor-source';
+        this.appendChild(this._editorSource);
+        var EditorClass = this.mode === 'replace' ? CKEDITOR5.ClassicEditor : CKEDITOR5.InlineEditor;
+        if (this.mode !== 'replace' && !config.plugins && !(EditorClass.builtinPlugins || []).length) {
+            config.plugins = CKEDITOR5.ClassicEditor.builtinPlugins;
+        }
+        return EditorClass.create(this._editorSource, config);
+    }.bind(this)).then(function (editor) {
+        this.editor = editor;
+        this.editor.placeHolderElt = this;
+        this._initializing = false;
+        this.editor.model.document.on('change:data', this.eventHandler.change.bind(this));
+        this.editor.editing.view.document.on('focus', this.eventHandler.focus.bind(this));
+        if (this._pendingData !== pendingData) {
+            this.editor.setData(this._implicit(this._pendingData));
+        }
+        this.isReady = true;
+        if (this.readOnly) this.eventHandler.setReadOnly.call(this, true);
+        this.eventHandler.applySize.call(this);
+        this.emit('editorcreated', { type: 'editorcreated', target: this, editor: this.editor }, this);
+        this.emit('editorready', { type: 'editorready', target: this, editor: this.editor }, this);
+    }.bind(this)).catch(function (error) {
+        this._initializing = false;
+        this._editorError = error;
+        if (this._editorSource && this._editorSource.parentElement) this._editorSource.remove();
+        console.error(error);
+        this.emit('editorerror', { type: 'editorerror', target: this, error: error }, this);
+        this.emit('editorready', { type: 'editorready', target: this, editor: null, error: error }, this);
+    }.bind(this));
 };
 
-CKPlaceholder.eventHandler.instanceReady = function () {
-    var width = this.style.width;
-    if (width.endsWith('px')) width = parseFloat(width.replace('px'));
-    var height = this.style.height;
-    if (height.endsWith('px')) height = parseFloat(height.replace('px'));
-    if (isRealNumber(width) && isRealNumber(height)) {
-        this.editor.resize(width, height);
+CKPlaceholder.eventHandler.applySize = function () {
+    var editorElement = this.editor.ui.view.element;
+    var editable = this.editor.ui.getEditableElement();
+    if (editorElement) {
+        editorElement.classList.add('as-ck-editor');
     }
-    this.isReady = true;
-    if (this._pendingData && this._pendingData.length > 0) {
-        this.editor.setData(this._implicit(this._pendingData));
-        this._pendingData = null;
+    if (editable && this.mode === 'replace') {
+        if (this._frameHeight) {
+            editable.style.height = '100%';
+            editable.style.minHeight = '0';
+        }
+        else if (this._requestedHeight) {
+            editable.style.height = this._requestedHeight;
+            editable.style.minHeight = '0';
+        }
+        else {
+            editable.style.minHeight = '500px';
+        }
     }
-    this.emit('editorready', { type: 'editorready', target: this, editor: this.editor }, this);
-
 };
 
 CKPlaceholder.eventHandler.change = function () {
     this.emit('change', { type: 'change', target: this, editor: this.editor }, this);
+};
+
+CKPlaceholder.eventHandler.focus = function (event) {
+    this.emit('focus', { target: this, type: 'focus', originalEvent: event }, this);
+};
+
+CKPlaceholder.eventHandler.setReadOnly = function (value) {
+    if (!this.editor) return;
+    if (value) this.editor.enableReadOnlyMode('as-ck-placeholder');
+    else this.editor.disableReadOnlyMode('as-ck-placeholder');
 };
 
 
@@ -209,17 +244,15 @@ CKPlaceholder.property.readOnly = {
     set: function (value) {
         value = !!value;
         if (value) {
-            this.addClass('as-raed-only');
+            this.addClass('as-read-only');
         }
         else {
-
+            this.removeClass('as-read-only');
         }
-        if (this.editor && this.editor.setReadOnly) {
-            this.editor.setReadOnly(value);
-        }
+        CKPlaceholder.eventHandler.setReadOnly.call(this, value);
     },
     get: function () {
-        return this.hasClass('as-raed-only');
+        return this.hasClass('as-read-only');
     }
 };
 
@@ -249,14 +282,14 @@ CKPlaceholder.property.data = {
 
 CKPlaceholder.property.rawData = {
     get: function () {
-        if (this.editor) this.editor.getData();
-        else return this._implicit(this._pendingData);
+        if (this.editor) return this.editor.getData();
+        return this._implicit(this._pendingData);
     }
 };
 
 CKPlaceholder.property.config = {
     set: function (value) {
-        if (this.editor) {
+        if (this.editor || this._initializing) {
             throw new Error("Can not set config after the CKEditor created");
         }
         this._config = Object.assign(this._makeInitConfig(), value);
@@ -268,7 +301,7 @@ CKPlaceholder.property.config = {
 
 CKPlaceholder.property.extensions = {
     set: function (value) {
-        if (this.editor) {
+        if (this.editor || this._initializing) {
             throw new Error("Can not set extensions after the CKEditor created");
         }
         value = value || [];
@@ -277,7 +310,6 @@ CKPlaceholder.property.extensions = {
         this._extensions = value.filter(function (c) {
             return typeof c === "string" && c.length > 0 && CKExtensionDict[c];
         });
-        this._extensions = value;
     },
     get: function () {
         return this._extensions;
@@ -287,14 +319,16 @@ CKPlaceholder.property.extensions = {
 
 CKPlaceholder.property.stickyToolbar = {
     set: function (value) {
+        value = !!value;
         if (value) {
             this.addClass('as-has-sticky-toolbar');
         }
         else {
-            return this.removeClass('as-has-sticky-toolbar');
+            this.removeClass('as-has-sticky-toolbar');
         }
         this.afterReady.then(() => {
-            if (this.mode !== 'replace') return;
+            if (this.mode !== 'replace' || !this.editor) return;
+            var editorElement = this.editor.ui.view.element;
             if (this.stickyToolbar) {
                 if (!this.stickyToolbarCtrl) {
                     this.stickyToolbarCtrl = new CKStickyToolbarController(this);
@@ -302,7 +336,7 @@ CKPlaceholder.property.stickyToolbar = {
                 this.stickyToolbarCtrl.start();
             }
             else {
-                this.editor.container.$.classList.remove('as-has-sticky-toolbar');
+                if (editorElement) editorElement.classList.remove('as-has-sticky-toolbar');
                 if (this.stickyToolbarCtrl) this.stickyToolbarCtrl.stop();
             }
         });
