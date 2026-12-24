@@ -1,4 +1,5 @@
 import Fragment from "absol/src/AppPattern/Fragment";
+import PhotoSwipeViewer from "../PhotoSwipeViewer";
 import WindowBox from "../WindowBox";
 import Modal from "../Modal";
 import { _ } from '../../ACore';
@@ -10,7 +11,7 @@ import AbsolFileSystem from "./AbsolFileSystem";
 
 /**
  * @extends {Fragment}
- * @param {{stat: FileStat, fileSystem: FinderFileSystem, zIndex?, fileInfo?}}opt
+ * @param {{stat: FileStat, fileSystem?: FinderFileSystem, zIndex?, fileInfo?}}opt
  * @constructor
  */
 function UniversalFileViewer(opt) {
@@ -32,7 +33,7 @@ UniversalFileViewer.prototype.getHandlerName = function () {
     var mimeType = this.fileInfo.mimeType || '';
     if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(this.fileInfo.type)) return 'office';
     if (mimeType.startsWith('video/')) return 'video';
-    if (mimeType.startsWith('image/')) return 'image';
+    if (mimeType.startsWith('image/') || (this.stat.mimeType || '').startsWith('image/')) return 'image';
     if (mimeType.startsWith('audio/')) return 'iframe';
     if (this.fileInfo.type === 'md') return 'markdown';
     if (['pdf', 'htm', 'html', 'xht', 'xhtml', 'shtm', 'shtml', 'stm',
@@ -79,23 +80,56 @@ UniversalFileViewer.prototype.getHandlerName = function () {
 UniversalFileViewer.prototype.viewHandlers = {};
 
 UniversalFileViewer.prototype.viewHandlers.image = function () {
-    this.$view = _({
-        tag: 'img',
-        style: {
-            display: 'block',
-            maxWidth: 'calc(90vw - 20px)',
-            maxHeight: 'calc(90vh - 80px)',
-            width: 'auto',
-            height: 'auto'
-        },
-        attr: {
-            src: this.fileInfo.url,
-            alt: this.stat.displayName || this.stat.name
-        }
+    var viewer = this.imageViewer = new PhotoSwipeViewer();
+    this.$view = viewer.getView();
+    var current = {
+        name: this.fileInfo.name || this.stat.name,
+        title: this.stat.displayName,
+        url: this.fileInfo.url
+    };
+    viewer.openGallery([current], 0);
+    if (!this.fileSystem || !this.stat.path) return;
+
+    this.getImageEntries().then(entries => {
+        if (this.state === 'DIE') return;
+        var photos = [];
+        var index = -1;
+        entries.forEach(entry => {
+            if (!entry || entry.isDirectory || entry.readable === false) return;
+            if (entry.path === this.stat.path) {
+                index = photos.length;
+                photos.push(current);
+            }
+            else if (entry.url && ((entry.mimeType || '').startsWith('image/') ||
+                (fileInfoOf(entry).mimeType || '').startsWith('image/'))) {
+                photos.push({ name: entry.name, title: entry.displayName, url: entry.url });
+            }
+        });
+        if (index >= 0 && photos.length > 1) viewer.setGallery(photos, index);
+    }).catch(() => {
+        // Reading the directory is optional. The selected file can still be viewed.
     });
 };
 
+
+UniversalFileViewer.prototype.getImageEntries = function () {
+    var path = this.stat.path;
+    var directory = path.slice(0, path.lastIndexOf('/') + 1);
+    var parentPath = directory === '/' ? '/' : directory.slice(0, -1);
+    var fileSystem = this.fileSystem;
+    return Promise.resolve().then(() => fileSystem.readDir(parentPath)).then(names => {
+        var candidates = names.filter(name => directory + name === path ||
+            (fileInfoOf(name).mimeType || '').startsWith('image/'));
+        return Promise.all(candidates.map(name => {
+            if (directory + name === path) return this.stat;
+            return Promise.resolve().then(() => fileSystem.stat(directory + name)).catch(() => null);
+        }));
+    });
+};
+
+
 UniversalFileViewer.prototype.onDestroy = function () {
+    if (this.imageViewer) this.imageViewer.remove();
     if (this.videoPlayer) {
         this.videoPlayer.destroy();
         this.videoPlayer = null;
@@ -318,9 +352,23 @@ export function openUniversalFileViewerWindow(opt) {
     var viewer = new UniversalFileViewer(opt);
     var resolver = Promise.withResolvers();
 
+    var view = viewer.getView();
+    if (viewer.imageViewer) {
+        var previousFocus = document.activeElement;
+        viewer.imageViewer.onClose = () => {
+            viewer.destroy();
+            if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+            resolver.resolve();
+        };
+        view.addStyle('z-index', opt.zIndex || 1e7).addTo(document.body);
+        viewer.start();
+        view.focus();
+        return resolver.promise;
+    }
+
     var windowElt = _({
         tag: WindowBox,
-        child: viewer.getView(),
+        child: view,
         props: {
             windowActions: [
                 { name: 'close', icon: 'span.mdi.mdi-close' }
@@ -357,7 +405,13 @@ export function openRemoteFileViewerWindow(opt) {
     var file = opt.file;
     var url = typeof file === 'string' ? file : (file && file.url) || opt.url;
     opt.fileInfo = fileInfoOf({ name: file && file.name, url: url });
-    opt.stat = { displayName: opt.fileInfo.name || url };
+    opt.stat = {
+        displayName: (file && file.displayName) || opt.fileInfo.name || url,
+        path: (file && file.path) || opt.path,
+        mimeType: file && file.mimeType,
+        name: opt.fileInfo.name,
+        url
+    };
     return openUniversalFileViewerWindow(opt);
 }
 
