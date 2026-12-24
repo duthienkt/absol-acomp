@@ -51,7 +51,7 @@ CKInlineShortText.property.extensions = Object.assign({}, CKPlaceholder.property
             value.push('simple_text');
             value = arrayUnique(value);
             CKPlaceholder.property.extensions.set.call(this, value);
-            this._config = this._makeInitConfig();
+            this._config = Object.assign(this._config, this._makeInitConfig());
         }
     });
 
@@ -62,6 +62,7 @@ CKInlineShortText.eventHandler.afterEditorCreated = function () {
     var editor = this.editor;
     editor.editing.view.document.on('clipboardInput', function (event, data) {
         event.stop();
+        if (editor.isReadOnly) return;
         var plainText = data.dataTransfer && data.dataTransfer.getData('text/plain');
         if (!plainText) return;
         var viewFragment = editor.data.processor.toView(this._implicit(escapeAttribute(plainText)));

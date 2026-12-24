@@ -18,7 +18,7 @@ function initCKEditor5(editor, holder) {
                     Snackbar.show('Failed to copy HyperText to clipboard. Please try again.');
                 });
         }, 10);
-    });
+    }, { affectsData: false });
 }
 
 export default {

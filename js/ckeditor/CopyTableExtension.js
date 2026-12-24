@@ -18,7 +18,7 @@ function initCKEditor5(editor, holder) {
             .catch(function () {
                 Snackbar.show('Failed to copy table to clipboard. Please try again.', { type: 'error' });
             });
-    });
+    }, { affectsData: false });
 }
 
 export default {

@@ -1,7 +1,7 @@
 import { openVideUrlDialog } from "../videourldialog/VideoUrlDialog";
 import { $, _ } from "../../ACore";
 import { base64DecodeUnicode, base64EncodeUnicode } from "absol/src/Converter/base64";
-import { getSelectedObject, insertObject, registerButton, registerInlineObject } from "./CKEditor5Utils";
+import { canInsert, getSelectedObject, insertObject, registerButton, registerInlineObject } from "./CKEditor5Utils";
 
 
 var name = 'video';
@@ -127,9 +127,9 @@ function initCKEditor5(editor, holder) {
         }
     });
     function openDialog(video) {
-        if (editor.isReadOnly) return;
+        if (!canInsert(editor)) return;
         openVideUrlDialog(getInfoFromModelElement(video)).then(function (result) {
-            if (!result || editor.isReadOnly || editor.state === 'destroyed') return;
+            if (!result || !canInsert(editor)) return;
             var savedInfo = Object.assign({}, result);
             delete savedInfo.image;
             delete savedInfo.embedUrl;
@@ -162,7 +162,7 @@ function initCKEditor5(editor, holder) {
     editor.once('ready', function () {
         var editable = editor.ui.getEditableElement();
         function onDoubleClick(event) {
-            if (editor.isReadOnly || !event.target.matches('img[data-node-type="video"]')) return;
+            if (!canInsert(editor) || !event.target.matches('img[data-node-type="video"]')) return;
             var viewElement = editor.editing.view.domConverter.mapDomToView(event.target);
             var video = viewElement && editor.editing.mapper.toModelElement(viewElement);
             if (!video || video.name !== 'asVideo') return;
