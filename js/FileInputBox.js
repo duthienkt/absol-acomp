@@ -1,5 +1,7 @@
 import '../css/fileinputbox.css';
 import ACore, { _, $ } from "../ACore";
+import { mixClass } from "absol/src/HTML5/OOP";
+import { AbstractInput } from "./Abstraction";
 import DropZone from "./DropZone";
 import { autoNormalizeFileName, fileAccept, fileInfoOf, fileSize2Text, isRealNumber, isURLAddress } from "./utils";
 import ExtIcons from '../assets/exticons/catalog.json';
@@ -7,10 +9,11 @@ import { saveAs } from "absol/src/Network/FileSaver";
 import MessageInput from "./messageinput/MessageInput";
 
 /***
- * @extends AElement
+ * @extends AbstractInput
  * @constructor
  */
 function FileInputBox() {
+    AbstractInput.call(this);
     this.$fileSize = $('.as-file-input-box-file-size', this);
     this.$fileName = $('.as-file-input-box-file-name', this);
     this.$bg = $('.as-file-input-box-background', this);
@@ -226,7 +229,19 @@ FileInputBox.prototype._updateFileSize = function () {
     }
 };
 
-FileInputBox.property = {};
+mixClass(FileInputBox, AbstractInput);
+
+FileInputBox.property.readOnly = {
+    set: function (value) {
+        this.$input.disabled = !!value;
+        this.$removeBtn.disabled = !!value;
+        if (value) this.addClass('as-read-only');
+        else this.removeClass('as-read-only');
+    },
+    get: function () {
+        return this.hasClass('as-read-only');
+    }
+};
 
 FileInputBox.property.value = {
     set: function (value) {
@@ -374,6 +389,7 @@ FileInputBox.property.checked = {
 FileInputBox.eventHandler = {};
 
 FileInputBox.eventHandler.input_fileChange = function (event) {
+    if (this.readOnly) return;
     var files = Array.prototype.slice.call(this.$input.files);
     if (files.length > 0) {
         this.value = files[0];
@@ -394,6 +410,7 @@ FileInputBox.eventHandler.input_fileLeave = function (event) {
 };
 
 FileInputBox.eventHandler.input_fileDrop = function (event) {
+    if (this.readOnly) return;
     var files = Array.prototype.slice.call(event.files);
     var accept = this.accept;
     var file;

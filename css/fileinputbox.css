@@ -148,11 +148,11 @@
     color: rgb(100, 100, 250);
 }
 
-.as-file-input-box button:hover .mdi-close {
+.as-file-input-box:where(:not([data-size="regular"])) button:hover .mdi-close {
     color: rgb(250, 50, 50);
 }
 
-.as-file-input-box button:hover .mdi-download {
+.as-file-input-box:where(:not([data-size="regular"])) button:hover .mdi-download {
     color: rgb(50, 50, 250);
 }
 
@@ -201,4 +201,96 @@
     top: 0;
     font-size: 14px;
     color: white;
+}
+
+.as-file-input-box.as-read-only .as-file-input-box-trigger,
+.as-file-input-box.as-read-only .as-file-input-box-action-left {
+    display: none;
+}
+
+.as-file-input-box.as-read-only:not(.as-border-none) {
+    background-color: var(--as-input-output-background-color);
+}
+
+.as-file-input-box.as-read-only.as-border-none {
+    border-color: transparent;
+}
+
+.as-file-input-box[data-size="regular"] {
+    border-radius: var(--default-radius);
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    width: 200px;
+    max-width: 100%;
+    height: calc(2em + 4px);
+    --action-size: 2em;
+    --action-gap: 3px;
+    --box-padding: 2px;
+    --upload-right: 0px;
+    padding: 0 var(--box-padding);
+    gap: var(--action-gap);
+}
+
+.as-file-input-box[data-size="regular"].as-has-value:is(.as-removable:not(.as-read-only), .as-downloadable) {
+    --upload-right: calc(var(--box-padding) + var(--action-size));
+}
+
+.as-file-input-box[data-size="regular"].as-has-value.as-removable.as-downloadable:not(.as-read-only) {
+    --upload-right: calc(var(--box-padding) + 2 * var(--action-size) + var(--action-gap));
+}
+
+.as-file-input-box[data-size="regular"] .as-file-input-box-trigger {
+    right: var(--upload-right);
+}
+
+.as-file-input-box[data-size="regular"] .as-file-input-box-background {
+    position: static;
+    flex: 0 0 2em;
+    height: 2em;
+}
+
+.as-file-input-box[data-size="regular"] .as-file-input-box-info {
+    position: static;
+    flex: 1;
+    padding: 0;
+    background: transparent;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.as-file-input-box[data-size="regular"] .as-file-input-box-file-name {
+    color: rgb(89, 89, 95);
+    font-weight: bold;
+    text-shadow: none;
+}
+
+.as-file-input-box[data-size="regular"] br,
+.as-file-input-box[data-size="regular"] .as-file-input-box-file-size {
+    display: none;
+}
+
+.as-file-input-box[data-size="regular"] .as-file-input-box-action-left,
+.as-file-input-box[data-size="regular"] .as-file-input-box-action-right {
+    position: static;
+}
+
+.as-file-input-box[data-size="regular"] button {
+    display: block;
+    width: var(--action-size);
+    font-size: inherit;
+    background: none;
+}
+
+.as-file-input-box[data-size="regular"] button:not(:hover):not(:focus-visible) {
+    opacity: 0.55;
+}
+
+.as-file-input-box[data-size="regular"] .as-file-input-box-checked,
+.as-file-input-box[data-size="regular"] .as-file-input-box-upload-overlay {
+    border-radius: inherit;
+}
+
+.as-file-input-box[data-size="regular"] .as-file-input-box-upload-overlay {
+    font-size: 1.5em;
 }
