@@ -788,6 +788,20 @@ DynamicTable.prototype.getHeaderStructSelection = function () {
 
 DynamicTable.property = {};
 
+DynamicTable.property.outputMode = {
+    set: function (value) {
+        if (value === true) {
+            this.addClass('as-output-mode');
+        }
+        else {
+            this.removeClass('as-output-mode');
+        }
+    },
+    get: function () {
+        return this.hasClass('as-output-mode');
+    }
+};
+
 DynamicTable.property.adapter = {
     /***
      * @this DynamicTable

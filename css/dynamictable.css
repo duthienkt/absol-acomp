@@ -417,6 +417,10 @@ td .as-dynamic-table-wrapper .as-dt-header-cell {
     background-color: white;
 }
 
+.as-dynamic-table-wrapper.as-output-mode .as-dt-body-cell {
+    background-color: var(--as-input-output-background-color);
+}
+
 .as-dynamic-table-wrapper:not(.as-table-new) .as-dt-body-cell {
     padding: 4px 5px;
     border: 1px solid #ddd;
