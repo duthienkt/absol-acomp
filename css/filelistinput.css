@@ -230,7 +230,7 @@
 }
 
 
-.as-file-list-input .as-file-list-item:hover .as-file-list-item-quick-btn {
+.as-file-list-input .as-file-list-item .as-file-list-item-quick-btn {
     visibility: visible;
 }
 
