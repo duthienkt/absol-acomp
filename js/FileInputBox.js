@@ -3,6 +3,8 @@ import ACore, { _, $ } from "../ACore";
 import { mixClass } from "absol/src/HTML5/OOP";
 import { AbstractInput } from "./Abstraction";
 import { openLocalFileViewerWindow, openRemoteFileViewerWindow } from "./finder/UniversalFileViewer";
+import LanguageSystem from "absol/src/HTML5/LanguageSystem";
+import QuickMenu from "./QuickMenu";
 import DropZone from "./DropZone";
 import { autoNormalizeFileName, fileAccept, fileInfoOf, fileSize2Text, isRealNumber, isURLAddress } from "./utils";
 import ExtIcons from '../assets/exticons/catalog.json';
@@ -36,6 +38,25 @@ function FileInputBox() {
         .on('click', this.download.bind(this));
     this.$removeBtn = $('.as-file-input-box-remove-btn', this)
         .on('click', this.clearValue.bind(this, true));
+
+    this.$quickMenuBtn = $('.as-file-input-box-quick-btn', this);
+    QuickMenu.toggleWhenClick(this.$quickMenuBtn, {
+        getMenuProps: () => ({ items: this.getQuickMenuItems() }),
+        onSelect: item => {
+            if (!this.value) return;
+            switch (item.cmd) {
+                case 'view':
+                    this.viewFile();
+                    break;
+                case 'download':
+                    if (this.downloadable) this.download();
+                    break;
+                case 'delete':
+                    if (this.removable && !this.readOnly) this.clearValue(true);
+                    break;
+            }
+        }
+    });
 
     this._value = null;
     this._fileSize = null;
@@ -150,6 +171,12 @@ FileInputBox.render = function () {
             },
 
             {
+                tag: 'button',
+                attr: { type: 'button', 'aria-label': 'Thao tác với tệp', 'aria-haspopup': 'menu' },
+                class: 'as-file-input-box-quick-btn',
+                child: 'span.mdi.mdi-dots-vertical'
+            },
+            {
                 class: 'as-file-input-box-checked',
                 child: 'span.mdi.mdi-check-bold'
             },
@@ -158,6 +185,30 @@ FileInputBox.render = function () {
     });
 };
 
+
+FileInputBox.prototype.getQuickMenuItems = function () {
+    if (!this.value) return [];
+    var items = [{
+        text: LanguageSystem.getText('txt_view') || 'View',
+        icon: 'span.mdi.mdi-eye-outline',
+        cmd: 'view'
+    }];
+    if (this.downloadable) {
+        items.push({
+            text: LanguageSystem.getText('txt_download') || 'Download',
+            icon: 'span.mdi.mdi-download',
+            cmd: 'download'
+        });
+    }
+    if (this.removable && !this.readOnly) {
+        items.push({
+            text: LanguageSystem.getText('txt_delete') || 'Delete',
+            icon: 'span.mdi.mdi-delete',
+            cmd: 'delete'
+        });
+    }
+    return items;
+};
 
 FileInputBox.prototype.viewFile = function () {
     var file = this.value;

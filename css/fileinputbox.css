@@ -237,24 +237,17 @@
     height: calc(2em + 4px);
     --action-size: 2em;
     --action-gap: 3px;
-    --box-padding: 2px;
-    --remove-width: 0px;
-    --download-width: 0px;
+    --box-padding: var(--distance-4);
     padding: 0 var(--box-padding);
     gap: var(--action-gap);
 }
 
-.as-file-input-box[data-size="regular"].as-removable:not(.as-read-only) {
-    --remove-width: calc(var(--action-size) + var(--action-gap));
+.as-file-input-box[data-size="regular"].as-border-none {
+    --box-padding: 0px;
 }
 
-.as-file-input-box[data-size="regular"].as-downloadable {
-    --download-width: calc(var(--action-size) + var(--action-gap));
-}
-
-/* The view button is always present when there is a file. */
 .as-file-input-box[data-size="regular"].as-has-value .as-file-input-box-trigger {
-    right: calc(var(--box-padding) + var(--action-size) + var(--remove-width) + var(--download-width));
+    right: calc(var(--box-padding) + var(--action-size));
 }
 
 .as-file-input-box[data-size="regular"] .as-file-input-box-background {
@@ -283,22 +276,32 @@
     display: none;
 }
 
+.as-file-input-box-quick-btn,
 .as-file-input-box[data-size="regular"] .as-file-input-box-action-left,
 .as-file-input-box[data-size="regular"] .as-file-input-box-action-view,
 .as-file-input-box[data-size="regular"] .as-file-input-box-action-right {
-    position: static;
-    transform: none;
+    display: none;
 }
 
-.as-file-input-box[data-size="regular"] button {
+.as-file-input-box[data-size="regular"].as-has-value .as-file-input-box-quick-btn {
     display: block;
-    width: var(--action-size);
+    z-index: 6;
+    flex: 0 0 var(--action-size);
     font-size: inherit;
-    background: none;
+    border-radius: 3px;
+    background-color: transparent;
 }
 
-.as-file-input-box[data-size="regular"] button:not(:hover):not(:focus-visible) {
-    opacity: 0.55;
+.as-file-input-box .as-file-input-box-quick-btn > span {
+    font-size: 1.2em;
+}
+
+.as-file-input-box[data-size="regular"].as-has-value .as-file-input-box-quick-btn:hover {
+    background-color: #91e4fb77;
+}
+
+.as-file-input-box[data-size="regular"].as-has-value .as-file-input-box-quick-btn:is(:active, .as-quick-menu-attached) {
+    background-color: #91e4fb;
 }
 
 .as-file-input-box[data-size="regular"] .as-file-input-box-checked,
