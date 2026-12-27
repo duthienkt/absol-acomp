@@ -62,6 +62,7 @@
 .as-file-input-box:not(.as-has-file-name) .as-file-input-box-file-name,
 .as-file-input-box:not(.as-has-file-name) .as-file-input-box-file-name + br,
 .as-file-input-box:not(.as-has-file-size) .as-file-input-box-file-size,
+.as-file-input-box:not(.as-has-value) .as-file-input-box-action-view,
 .as-file-input-box:not(.as-has-value) .as-file-input-box-action-left,
 .as-file-input-box:not(.as-has-value) .as-file-input-box-action-right,
 .as-file-input-box:not(.as-downloadable) .as-file-input-box-action-right,
@@ -111,6 +112,7 @@
 }
 
 .as-file-input-box-action-left,
+.as-file-input-box-action-view,
 .as-file-input-box-action-right {
     position: absolute;
     z-index: 6;
@@ -122,6 +124,15 @@
     left: 0;
 }
 
+
+.as-file-input-box-action-view {
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.as-file-input-box .mdi-eye {
+    color: #3976b9;
+}
 
 .as-file-input-box-action-right {
     right: 0;
@@ -227,21 +238,23 @@
     --action-size: 2em;
     --action-gap: 3px;
     --box-padding: 2px;
-    --upload-right: 0px;
+    --remove-width: 0px;
+    --download-width: 0px;
     padding: 0 var(--box-padding);
     gap: var(--action-gap);
 }
 
-.as-file-input-box[data-size="regular"].as-has-value:is(.as-removable:not(.as-read-only), .as-downloadable) {
-    --upload-right: calc(var(--box-padding) + var(--action-size));
+.as-file-input-box[data-size="regular"].as-removable:not(.as-read-only) {
+    --remove-width: calc(var(--action-size) + var(--action-gap));
 }
 
-.as-file-input-box[data-size="regular"].as-has-value.as-removable.as-downloadable:not(.as-read-only) {
-    --upload-right: calc(var(--box-padding) + 2 * var(--action-size) + var(--action-gap));
+.as-file-input-box[data-size="regular"].as-downloadable {
+    --download-width: calc(var(--action-size) + var(--action-gap));
 }
 
-.as-file-input-box[data-size="regular"] .as-file-input-box-trigger {
-    right: var(--upload-right);
+/* The view button is always present when there is a file. */
+.as-file-input-box[data-size="regular"].as-has-value .as-file-input-box-trigger {
+    right: calc(var(--box-padding) + var(--action-size) + var(--remove-width) + var(--download-width));
 }
 
 .as-file-input-box[data-size="regular"] .as-file-input-box-background {
@@ -271,8 +284,10 @@
 }
 
 .as-file-input-box[data-size="regular"] .as-file-input-box-action-left,
+.as-file-input-box[data-size="regular"] .as-file-input-box-action-view,
 .as-file-input-box[data-size="regular"] .as-file-input-box-action-right {
     position: static;
+    transform: none;
 }
 
 .as-file-input-box[data-size="regular"] button {

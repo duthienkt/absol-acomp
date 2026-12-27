@@ -2,6 +2,7 @@ import '../css/fileinputbox.css';
 import ACore, { _, $ } from "../ACore";
 import { mixClass } from "absol/src/HTML5/OOP";
 import { AbstractInput } from "./Abstraction";
+import { openLocalFileViewerWindow, openRemoteFileViewerWindow } from "./finder/UniversalFileViewer";
 import DropZone from "./DropZone";
 import { autoNormalizeFileName, fileAccept, fileInfoOf, fileSize2Text, isRealNumber, isURLAddress } from "./utils";
 import ExtIcons from '../assets/exticons/catalog.json';
@@ -29,6 +30,8 @@ function FileInputBox() {
 
         }
     });
+    this.$viewBtn = $('.as-file-input-box-view-btn', this)
+        .on('click', this.viewFile.bind(this));
     this.$downloadBtn = $('.as-file-input-box-download-btn', this)
         .on('click', this.download.bind(this));
     this.$removeBtn = $('.as-file-input-box-remove-btn', this)
@@ -129,6 +132,15 @@ FileInputBox.render = function () {
                 }
             },
             {
+                class: 'as-file-input-box-action-view',
+                child: {
+                    tag: 'button',
+                    attr: { type: 'button', title: 'Xem', 'aria-label': 'Xem' },
+                    class: 'as-file-input-box-view-btn',
+                    child: 'span.mdi.mdi-eye'
+                }
+            },
+            {
                 class: 'as-file-input-box-action-right',
                 child: {
                     tag: 'button',
@@ -146,6 +158,14 @@ FileInputBox.render = function () {
     });
 };
 
+
+FileInputBox.prototype.viewFile = function () {
+    var file = this.value;
+    if (!file) return;
+    if (file instanceof Blob) return openLocalFileViewerWindow({ file: file });
+    if (typeof file === 'string') file = { url: file, name: this.fileName };
+    return openRemoteFileViewerWindow({ file: file });
+};
 
 FileInputBox.prototype.download = function () {
     var value = this.value;
