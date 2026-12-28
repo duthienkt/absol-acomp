@@ -3,7 +3,7 @@ import '../../css/mobileapp.css';
 import ACore, { _, $, $$ } from "../../ACore";
 import ResizeSystem from "absol/src/HTML5/ResizeSystem";
 import FlexiconButton from "../FlexiconButton";
-import OOP, { mixClass } from "absol/src/HTML5/OOP";
+import OOP, { drillProperty, mixClass } from "absol/src/HTML5/OOP";
 import { ExpGroup, ExpTree } from "../ExpTree";
 import MessageInput from "../messageinput/MessageInput";
 import ExtIcons from "../../assets/exticons/catalog.json";
@@ -72,6 +72,8 @@ function Finder() {
     if (isMobile) this.addClass('as-mobile');
     this.lcEmitter = new EventEmitter();
     this.lifeCycleCtrl = new LifeCycleController(this);
+    this.commandCtrl = new CommandController(this);
+
 
     this.$attachhook = _('attachhook').addTo(this);
     this.$attachhook.requestUpdateSize = () => {
@@ -87,18 +89,20 @@ function Finder() {
 
     this.$navCtn = $('.as-finder-nav-ctn', this);
     this.$nav = $(ExpGroup.tag, this.$navCtn);
+    this.$navHeaderRight = $('.as-finder-nav-header-right', this);
 
     this.$searchCtn = $('.as-finder-search-ctn', this);
 
     this.$detailsHeader = $('.as-finder-details-header', this);
-    this.$checkAll = $(CheckboxInput.tag,this.$detailsHeader);
+    this.$checkAll = $(CheckboxInput.tag, this.$detailsHeader);
 
     this.$contentCtn = $('.as-finder-content-ctn', this);
     this.$content = $('.as-finder-content', this);
     this.$body = $('.as-finder-body', this);
     this.$actionBar = $('.as-finder-action-bar', this);
     this.$addressBar = $('.as-finder-address-bar', this);
-    this.$commandButtons = $$('.as-finder-nav-header button', this)
+    this.$commandButtonArray = [];
+    this.$commandButtons = $$('.as-finder-nav-header button', this)//keep to adapt, before refactor code
         .concat($$(FlexiconButton.tag, this.$actionBar))
         .concat($$(RibbonSplitButton.tag, this.$actionBar))
         .concat($$(IconButton.tag, this.$actionBar))
@@ -106,10 +110,12 @@ function Finder() {
         .concat($$('.as-finder-search-footer button', this))
         .concat($$('.as-finder-search-header button', this))
         .reduce((ac, cr) => {
+            this.$commandButtonArray.push(cr);
             var name = cr.attr('name');
+
             ac[name] = cr;
             return ac;
-        }, {});
+        }, Object.create(null));
 
     this.$searchText = $(SearchMenuInput.tag, this);
 
@@ -129,8 +135,12 @@ function Finder() {
     this.searchCtrl = new SearchController(this);
     this.resizeCtrl = new ResizeController(this);
     this.contentCtrl = new ContentController(this);
-    this.commandCtrl = new CommandController(this);
+    this.$commandButtonArray.forEach(btn => {
+        this.commandCtrl.registerButton(btn.attr('name'), btn);
+    });
 
+    this.commandCtrl.setupView();
+    this.commandCtrl.setupRegisteredCommandButtons();
 
     this.lcEmitter.on(EV_SIZE_CHANGED, () => {
         this.layoutCtrl.update();
@@ -436,6 +446,11 @@ Finder.property = {};
 Finder.property.fileSystem = {
     set: function (fs) {
         this._fileSystem = fs;
+        if (["PAUSE", "RUNNING"].indexOf(this.lifeCycleCtrl.state) >= 0) {
+            setTimeout(() => {
+                this.execCommand('reload');
+            }, 10);
+        }
     },
     get: function () {
         return this._fileSystem;
@@ -475,6 +490,33 @@ Finder.property.selectedFiles = {
     get: function () {
         return this.selectCtrl.$selectedItems.filter(elt => elt.stat && !elt.stat.isDirectory).map(elt => elt.stat);
     }
+};
+
+Finder.property.selectedStats = {
+    get: function () {
+        return this.selectCtrl.$selectedItems.map(elt => elt.stat).filter(x => !!x);
+    }
+};
+
+
+Finder.property.selectedRaws = {
+    get: function () {
+        return this.selectedStats.map(stat => {
+            if (!stat) return stat;
+            if (stat.raw) {
+                return Object.assign({}, stat, stat.raw || {});
+            }
+        });
+    }
+};
+
+Finder.property.showNavMenu = {
+    set: function (value) {
+        this.navCtrl.showMenu = value;
+    },
+    get: function () {
+        return this.navCtrl.showMenu;
+    }
 }
 
 Finder.prototype.revokeResource = function () {
@@ -506,6 +548,15 @@ Finder.prototype.addButton = function (name, bf) {
 };
 
 
+Finder.prototype.addNavButton = function (name, bf) {
+    this.navCtrl.addButton(name, bf);
+};
+
+Finder.prototype.addNavNodeMenuCommand = function (name, bf) {
+    this.navCtrl.addNodeMenuCommand(name, bf);
+};
+
+
 /****
  *
  * @param {string} name
@@ -532,12 +583,12 @@ ACore.install(Finder);
 
 export default Finder;
 
-export var FinderCommands = {};
+export var FinderCommands = Object.create(null);
 Finder.prototype.commands = FinderCommands;
 
 
 FinderCommands.upload = {
-    text: LangSys.getText('txt_upload'),
+    text: () => LangSys.getText('txt_upload'),
     icon: 'span.mdi.mdi-upload-outline',
     variant: 'primary',
     match: function (fileElt) {
@@ -556,7 +607,7 @@ FinderCommands.upload = {
 };
 
 FinderCommands.upload_to_folder = {
-    text: LangSys.getText('txt_upload'),
+    text: () => LangSys.getText('txt_upload'),
     icon: 'span.mdi.mdi-upload-outline',
     match: function (treElt) {
         return treElt && treElt.stat && treElt.stat.writable;
@@ -576,7 +627,7 @@ FinderCommands.upload_to_folder = {
 
 FinderCommands.delete = {
     icon: 'span.mdi.mdi-delete-outline',
-    text: LangSys.getText('txt_delete'),
+    text: () => LangSys.getText('txt_delete'),
     variant: 'danger',
     /***
      * @this Finder
@@ -669,7 +720,7 @@ FinderCommands.delete = {
                                 });
                             });
                             Promise.all(promises).then(() => {
-                                var commands = {};
+                                var commands = Object.create(null);
                                 if (errors.length > 0) {
                                     errors.forEach(err => {
                                         if (err.command) {
@@ -699,7 +750,7 @@ FinderCommands.delete = {
 
 FinderCommands.view = {
     icon: 'span.mdi.mdi-eye-outline',
-    text: LangSys.getText('txt_view'),
+    text: () => LangSys.getText('txt_view'),
     match: function (fileElt) {
         if (arguments.length === 0) return this.selectCtrl.$selectedItems.length;
         return !!fileElt;
@@ -726,7 +777,7 @@ FinderCommands.view = {
 
 FinderCommands.download = {
     icon: 'span.mdi.mdi-download-outline',
-    text: LangSys.getText('txt_download'),
+    text: () => LangSys.getText('txt_download'),
     match: function (elt) {
         return elt && this.selectCtrl.$selectedItems.length > 0
             && this.selectCtrl.$selectedItems.every(elt => elt.stat && !elt.stat.isDirectory);
@@ -750,7 +801,7 @@ FinderCommands.download = {
 
 FinderCommands.copy_url = {
     icon: 'span.mdi.mdi-link-variant',
-    text: LangSys.getText('txt_copy_link'),
+    text: () => LangSys.getText('txt_copy_link'),
     match: function (elt) {
         return elt && this.selectCtrl.$selectedItems.length === 1
             && this.selectCtrl.$selectedItems.every(elt => elt.stat && !elt.stat.isDirectory);
@@ -773,7 +824,7 @@ FinderCommands.copy_url = {
 
 FinderCommands.rename = {
     icon: 'span.mdi.mdi-rename',
-    text: LangSys.getText('txt_rename'),
+    text: () => LangSys.getText('txt_rename'),
     /***
      * @this Finder
      */
@@ -846,14 +897,14 @@ FinderCommands.rename = {
 
 FinderCommands.copy = {
     icon: 'span.mdi.mdi-content-copy',
-    text: LangSys.getText('txt_copy'),
+    text: () => LangSys.getText('txt_copy'),
     exec: function () {
 
     }
 };
 
 FinderCommands.move = {
-    text: LangSys.getText('txt_move'),
+    text: () => LangSys.getText('txt_move'),
     icon: 'span.mdi.mdi-file-move-outline',
     match: function (fileElt) {
         if (arguments.length === 0 && this.selectCtrl.$selectedItems.length) {
@@ -946,7 +997,7 @@ FinderCommands.move = {
                 });
             });
             Promise.all(promises).then(() => {
-                var commands = {};
+                var commands = Object.create(null);
                 if (errors.length > 0) {
                     errors.forEach(err => {
                         if (err.command) {
@@ -966,10 +1017,9 @@ FinderCommands.move = {
 
 
 FinderCommands.move_dir = {
-    text: LangSys.getText('txt_move'),
+    text: () => LangSys.getText('txt_move'),
     icon: 'span.mdi.mdi-folder-arrow-right-outline',
     match: function (expElt) {
-        console.log(expElt)
         return expElt && expElt.stat && expElt.stat.writable && !expElt.stat.isVirtual && !expElt.stat.isDirectory;
     },
     /***
@@ -994,7 +1044,7 @@ FinderCommands.move_dir = {
 
 
 FinderCommands.rmdir = {
-    text: LangSys.getText('txt_delete'),
+    text: () => LangSys.getText('txt_delete'),
     icon: 'span.mdi.mdi-delete-outline',
     /***
      * @this Finder
@@ -1012,7 +1062,7 @@ FinderCommands.rmdir = {
 
 
 FinderCommands.select_all = {
-    text: LangSys.getText('txt_select_all'),
+    text: () => LangSys.getText('txt_select_all'),
     icon: 'span.mdi.mdi-select-all',
     match: function (fileElt) {
         return !fileElt;
@@ -1070,10 +1120,10 @@ FinderCommands.reload = {
         this.fileSystem.clearCache();
         this.navCtrl.reload().then(() => {
             this.navCtrl.viewDir(this.path);
-
         });
     }
 };
+
 
 FinderCommands.address_menu = {
     exec: function (cmd) {
@@ -1382,6 +1432,9 @@ ContentController.prototype.pushItem = function (stat) {
                     this.elt.execCommand('view');
 
             },
+            fieldaction: event => {
+                if (this.elt.matchCommand(event.command, elt)) this.elt.execCommand(event.command, elt);
+            },
             checkedchange: this.elt.selectCtrl.ev_thumbnailCheckedChange
         }
     });
@@ -1410,8 +1463,11 @@ ContentController.prototype.sort = function () {
 
 
     function getValue(elt) {
-        var info = Object.assign({}, elt._valueInfo, elt.stat);
-        return info[field] || info[StatFieldDefinitions[field].fallbackField];
+        var info = Object.assign(Object.create(null), elt._valueInfo, elt.stat);
+        var definition = StatFieldDefinitions[field];
+        var value = info[field] || info[definition.fallbackField];
+        if (definition.type === 'status_action' && value && typeof value === 'object') return value.status;
+        return value;
     }
 
     var childNodes = Array.prototype.slice.call(this.elt.$content.childNodes);
@@ -1577,35 +1633,80 @@ function CommandController(elt) {
     });
 
     this.elt = elt;
-    Object.values(this.elt.$commandButtons).forEach(cr => {
-        var name = cr.attr('name');
-        if (cr.isSupportedEvent('select') && (cr.items || name === 'address_menu')) {
-            cr.on('select', (event) => {
-                this.execCommand(name, event.item.value, event.item);
-            });
-        }
-        else {
-            cr.on('click', () => {
-                this.execCommand(name);
-            });
-        }
-    });
-    this.$normalActionCtn = this.elt.$nomalActionCtn;
-    this.commands = Object.assign({}, this.elt.commands);
+    this.buttonsByCommand = Object.create(null);
+
+    this.commands = Object.assign(Object.create(null), this.elt.commands);
     this.buttonNames = ['upload', 'actions', 'view', 'download', 'move', 'rename', 'delete'];
     this.actionButtonNames = ['view', 'download', 'move', 'rename', 'delete'];
     this.folderMenuItemNames = ['upload_to_folder', 'move_dir'];
     this.contentMenuItemNames = ['view', 'download', 'copy_url', 'upload', 'select_all', 'move', 'delete', 'rename'];
 
+}
+
+function getCommandText(desc) {
+    return typeof desc.text === 'function' ? desc.text() : desc.text;
+}
+
+CommandController.prototype.setupView = function () {
+    this.$normalActionCtn = this.elt.$nomalActionCtn;
     this.$navCtn = this.elt.$navCtn;
     this.$navCtn.defineEvent('contextmenu').on('contextmenu', this.ev_navContextMenu);
     this.$contentCtn = this.elt.$contentCtn;
     this.$contentCtn.defineEvent('contextmenu').on('contextmenu', this.ev_contentContextMenu);
-
     this.updateButtons();
     this.updateCommandStates();
     this.elt.on('selectedchange', this.updateCommandStates.bind(this));
 }
+
+CommandController.prototype.setupRegisteredCommandButtons = function () {
+    Object.keys(this.buttonsByCommand).forEach(name => {
+        this.buttonsByCommand[name].forEach(button => {
+            if (button.isSupportedEvent('select') && (button.items || name === 'address_menu')) {
+                button.on('select', (event) => {
+                    this.execCommand(name, event.item.value, event.item);
+                });
+            }
+            else {
+                button.on('click', () => {
+                    this.execCommand(name);
+                });
+            }
+        });
+    });
+};
+
+CommandController.prototype.registerButton = function (name, button) {
+    var buttons = this.buttonsByCommand[name];
+    if (!buttons) buttons = this.buttonsByCommand[name] = [];
+    if (buttons.indexOf(button) < 0) buttons.push(button);
+};
+
+CommandController.prototype.unregisterButton = function (button) {
+    Object.keys(this.buttonsByCommand).forEach(name => {
+        var buttons = this.buttonsByCommand[name];
+        var idx = buttons.indexOf(button);
+        if (idx < 0) return;
+        buttons.splice(idx, 1);
+        if (!buttons.length) delete this.buttonsByCommand[name];
+    });
+};
+
+CommandController.prototype.getRegisteredButton = function (name) {
+    var buttons = this.buttonsByCommand[name];
+    return buttons && buttons.length ? buttons[0] : null;
+};
+
+CommandController.prototype.getRegisteredButtons = function (name) {
+    if (name !== undefined) {
+        var buttons = this.buttonsByCommand[name];
+        return buttons ? buttons.slice() : [];
+    }
+    var result = new Set();
+    Object.values(this.buttonsByCommand).forEach(buttons => {
+        buttons.forEach(button => result.add(button));
+    });
+    return Array.from(result);
+};
 
 CommandController.prototype.updateButtons = function () {
     this.$normalActionCtn.clearChild();
@@ -1623,7 +1724,7 @@ CommandController.prototype.updateButtons = function () {
                             var matched = this.matchCommand(cmd);
                             return matched ? {
                                 value: cmd,
-                                text: FinderCommands[cmd].text,
+                                text: getCommandText(FinderCommands[cmd]),
                                 icon: FinderCommands[cmd].icon
                             } : null;
                         }).filter(x => !!x);
@@ -1646,7 +1747,7 @@ CommandController.prototype.updateButtons = function () {
                 size: 'regular'
             },
             props: {
-                text: desc.text || name,
+                text: getCommandText(desc) || name,
                 icon: desc.icon
             },
             on: {
@@ -1695,7 +1796,10 @@ CommandController.prototype.addCommands = function (obj) {
  * @param {string=} bf
  */
 CommandController.prototype.addButton = function (name, bf) {
-    var idx = this.buttonNames.indexOf(bf);
+    var idx = this.buttonNames.indexOf(name);
+    if (idx >= 0) return;
+    idx = this.buttonNames.indexOf(bf);
+
     if (idx >= 0) {
         this.buttonNames.splice(idx, 0, name);
     }
@@ -1750,7 +1854,7 @@ CommandController.prototype.ev_navContextMenu = function (event) {
             if (!desc.match.call(this.elt, expTree)) return null;
         }
         return {
-            text: desc.text,
+            text: getCommandText(desc),
             icon: desc.icon,
             cmd: name
         }
@@ -1786,7 +1890,7 @@ CommandController.prototype.ev_contentContextMenu = function (event) {
             if (!desc.match.call(this.elt, fileElt)) return null;
         }
         return {
-            text: desc.text,
+            text: getCommandText(desc),
             icon: desc.icon,
             cmd: name
         }
@@ -1816,6 +1920,18 @@ CommandController.prototype.updateCommandStates = function () {
         }
     });
 };
+
+function CommandContext(elt, opt) {
+    this.opt = opt || {};
+    this.elt = elt;
+    this.type = opt.type || "action";
+}
+
+Object.defineProperty(CommandContext.prototype, 'selectedStats', {
+    get: function () {
+
+    }
+})
 
 
 /***
@@ -1881,14 +1997,14 @@ SelectController.prototype.selectAll = function () {//todo: more option
 };
 
 SelectController.prototype.isDraggableZone = function (target) {
-    if (["INPUT", "TEXTAREA"].indexOf(target.tagName)  >=0) return false;
+    if (["INPUT", "TEXTAREA", "BUTTON"].indexOf(target.tagName) >= 0) return false;
     if (target.hasClass && target.hasClass('as-checkbox-input')) return false;
 
     return true;
 };
 
 SelectController.prototype.ev_dragInit = function (event) {
-    if (!this.isDraggableZone(event.target) ) {
+    if (!this.isDraggableZone(event.target)) {
         event.cancel();
         return;
     }
@@ -1951,7 +2067,7 @@ SelectController.prototype.ev_dragEnd = function () {
 
 
 SelectController.prototype._updateCount = function () {
-    var isSelectAll = this.$selectedItems.length === this.$content.childNodes.length;
+    var isSelectAll = this.$selectedItems.length === this.$content.childNodes.length && this.$content.childNodes.length > 0;
     this.elt.$checkAll.checked = isSelectAll;
     var folderCount = this.$selectedItems.filter(elt => elt.stat.isDirectory).length;
     this.elt.attr('data-selected-file-count', this.$selectedItems.length - folderCount + '');
@@ -2027,7 +2143,7 @@ SelectController.prototype.ev_click = function (event) {
 
 SelectController.prototype.ev_thumbnailCheckedChange = function (event) {
     this.$selectedItems.splice(0, this.$selectedItems.length);
-    var fileElements = Array.prototype.filter.call(this.$content.childNodes, e=> e.checked);
+    var fileElements = Array.prototype.filter.call(this.$content.childNodes, e => e.checked);
     this.$selectedItems.push.apply(this.$selectedItems, fileElements);
     this._updateCount();
     this.elt.emit('selectedchange');
@@ -2463,8 +2579,13 @@ function NavigatorController(elt) {
     this.path = '';//only for view, not has setter or getter
     this.query = '';
     this.rootPath = '';
+    this.showMenu = false;
+    this.nodeMenuCommands = [];
+    drillProperty(this, this.elt, 'fileSystem');
 
-    this._states = { '..': 'open' };
+    this.savedState = {
+        exp: Object.assign(Object.create(null), { '<ROOT>': 'open' })
+    };
     this._notifiedVisibleIdx = 0;
 
     this.$navCtn = this.elt.$navCtn;
@@ -2489,6 +2610,13 @@ function NavigatorController(elt) {
     this.elt.$commandButtons['address_menu'].items = this.getAddressMenuItems.bind(this);
 
 }
+
+NavigatorController.prototype.addNodeMenuCommand = function (name, bf) {
+    if (this.nodeMenuCommands.indexOf(name) >= 0) return;
+    var idx = this.nodeMenuCommands.indexOf(bf);
+    if (idx >= 0) this.nodeMenuCommands.splice(idx, 0, name);
+    else this.nodeMenuCommands.push(name);
+};
 
 NavigatorController.prototype.getAddressMenuItems = function () {
     var items = [
@@ -2546,10 +2674,11 @@ NavigatorController.prototype.onStart = function () {
      */
     this.fileSystem = this.elt.fileSystem;
 
-    this.$treeByPath = {};
+    this.$treeByPath = Object.create(null);
+    this.setExpOfPath(null, this.$nav);
     this.$nav.attr('data-path', this.rootPath);
     this.$nav.path = this.rootPath;
-    this.$treeByPath[this.rootPath || '..'] = this.$nav;
+    this.setExpOfPath(this.rootPath, this.$nav);
     this.$nav.status = 'open';
     this.reload(this.rootPath, true);
 
@@ -2572,7 +2701,7 @@ NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
 
     var path = nodeCtnElt.path || this.rootPath || '';
     var fileSystem = this.elt.fileSystem;
-    return fileSystem.readDir(path).then(dirs => Promise.all(dirs.map(dir => fileSystem.stat(path + '/' + dir))))
+    return fileSystem.readDir(path).then(dirs => Promise.all(dirs.map(dir => fileSystem.stat(path + '/' + dir))), () => ([]))
         .then(stats => stats.filter(stat => stat.isDirectory))
         .then(stats => {
             nodeCtnElt.clearChild();
@@ -2587,11 +2716,12 @@ NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
                         isDirectory: stat.isDirectory,//always true
                         name: stat.displayName || stat.name,
                         icon: { tag: 'img', props: { src: MessageInput.iconAssetRoot + '/folder.svg' } },
-                        path: nodePath
+                        path: nodePath,
+                        stat: stat
                     },
                     on: {
                         statuschange: () => {
-                            this._states[nodePath] = nodeCtnElt.status;
+                            this.savedState.exp[nodePath] = nodeCtnElt.status;
                             if (nodeCtnElt.status === 'open') {
                                 this.loadNode(nodeElt);
                             }
@@ -2604,14 +2734,15 @@ NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
                         }
                     }
                 });
-                this.$treeByPath[nodePath] = nodeElt;
+                this.attachExpQuickMenu(nodeElt);
+                this.setExpOfPath(nodePath, nodeElt);
                 return nodeElt;
             });
             if (children.length === 0) {
                 nodeCtnElt.status = 'none';
             }
             else {
-                nodeCtnElt.status = this._states[path || '..'] === 'open' ? 'open' : 'close';
+                nodeCtnElt.status = this.savedState.exp[path || '<ROOT>'] === 'open' ? 'open' : 'close';
             }
             nodeCtnElt.attr('data-child-loaded', 'true');
             nodeCtnElt.addChild(children);
@@ -2624,20 +2755,105 @@ NavigatorController.prototype.loadNode = function (nodeCtnElt, depth) {
         });
 };
 
-NavigatorController.prototype.reload = function (fromPath, autoOpen) {
-    this.elt.$commandButtons['reload'].disabled = true;
+NavigatorController.prototype.attachExpQuickMenu = function (nodeElt) {
+    if (!this.showMenu)
+        return;
+    var nodeBtn = nodeElt.getNode();
+    nodeBtn.addClass('as-has-qm');
 
+    var qmBtn = _({
+        tag: IconButton,
+        class: 'as-exp-quick-menu-btn',
+        props: {
+            icon: 'span.mdi.mdi-dots-vertical',
+            items: () => {
+                return this.nodeMenuCommands.map(name => {
+                    var handler = this.elt.commandCtrl.commands[name];
+                    if (!handler)
+                        return;
+                    return {
+                        name: name,
+                        text: getCommandText(handler),
+                        icon: handler.icon
+                    };
+                }).filter(Boolean);
+            }
+        },
+        on: {
+            select: (event) => {
+                this.elt.execCommand(event.item.name, nodeElt);
+            }
+        }
+    });
+    nodeBtn.addChild(qmBtn);
+};
+
+NavigatorController.prototype.getExpOfPath = function (path) {
+    return this.$treeByPath[path || "<ROOT>"] || null;
+};
+
+NavigatorController.prototype.setExpOfPath = function (path, exp) {
+    this.$treeByPath[path || "<ROOT>"] = exp;
+};
+
+
+NavigatorController.prototype.getCommandButtons = function () {
+
+};
+
+NavigatorController.prototype.backupExpTreeState = function () {
+    var expState = Object.create(null);
+    var visit = nd => {
+        if (nd === this.$nav) {
+            expState[nd.path || '<ROOT>'] = nd.status || 'open';
+        }
+        else if (nd.__isExpTree__ && nd.path) {
+            expState[nd.path] = nd.status;
+        }
+
+        var children = nd.getChildren ? nd.getChildren() : nd.children;
+        if (children) Array.prototype.forEach.call(children, visit);
+    };
+    visit(this.$nav);
+    this.savedState.exp = expState;
+    return expState;
+};
+
+NavigatorController.prototype.restoreExpTreeState = function () {
+
+};
+
+
+NavigatorController.prototype.cleanExpTree = function () {
+    var root = this.getExpOfPath();
+    root.clearChild();
+    root.attr('data-child-loaded', null);
+};
+
+NavigatorController.prototype.reload = function (fromPath, autoOpen) {
+    this.backupExpTreeState();
+    this.elt.$commandButtons['reload'].disabled = true;
+    this.cleanExpTree();
     var res;
-    if (this.$treeByPath[fromPath || '..'])
-        res = this.loadNode(this.$treeByPath[fromPath || '..']);
+    var expElt = this.getExpOfPath(fromPath);
+    if (expElt) {
+        expElt.attr('data-child-loaded', null);
+        res = this.loadNode(expElt);
+    }
     res = Promise.resolve(res).then(() => {
         this.elt.$commandButtons['reload'].disabled = false;
     });
-    var expNode;
     if (autoOpen) {
         res = res.then(() => {//todo: load tree to current path
-            // expNode = $('exptree', this.$treeByPath[this.path] || this.$treeByPath[fromPath || '..']);
-            this.viewDir(this.path);
+            this.fileSystem.exits(this.path).then((exits) => {
+                if (exits) {
+                    this.viewDir(this.path);
+                }
+                else {
+                    this.path = this.elt.rootPath;
+                    this.viewDir(this.elt.rootPath);
+                }
+            })
         });
     }
     return res;
@@ -2674,7 +2890,6 @@ NavigatorController.prototype.updatePathMenu = function () {
             .then(stats => stats.filter(stat => {
                 return stat.isDirectory
             })).then(stats => {
-                console.log(cPath, stats)
                 nd.items = stats.map(stat => {
                     return {
                         name: stat.displayName || stat.name,
@@ -2691,7 +2906,6 @@ NavigatorController.prototype.updatePathMenu = function () {
     }, { cPath: this.rootPath || '', mPath: [], syncs: [] });
 
     Promise.all(chain.syncs).then(() => {
-        console.log(chain.mPath)
         this.elt.$pathMenu.path = chain.mPath;
     });
 
@@ -2708,10 +2922,8 @@ NavigatorController.prototype.viewDir = function (path) {
         this.historyIndex = this.history.length - 1;
     }
     this.updateHistoryButtons();
-    if (this.$treeByPath[prevPath]) {
-        this.$treeByPath[prevPath].active = false;
-        this.$treeByPath[prevPath].active = false;
-    }
+    var prevExp = this.getExpOfPath(prevPath);
+    if (prevExp) prevExp.active = false;
 
     //pull node
 
@@ -2720,10 +2932,10 @@ NavigatorController.prototype.viewDir = function (path) {
     var pulledPath = '';
     var pull = () => {
         if (!pathParts.length) {
-            if (!this.$treeByPath[path])
-                return;
-            this.$treeByPath[path].active = true;
-            var c = this.$treeByPath[path].getParent();
+            var exp = this.getExpOfPath(path);
+            if (!exp) return;
+            exp.active = true;
+            var c = exp.getParent && exp.getParent();
             while (c) {
                 if (c.status === 'close') {
                     c.status = 'open';
@@ -2731,13 +2943,13 @@ NavigatorController.prototype.viewDir = function (path) {
                 }
                 c = c.getParent && c.getParent();
             }
-            if (this.$treeByPath[path])
-                vScrollIntoView(this.$treeByPath[path].firstChild);
+            if (exp !== this.$nav && exp.firstChild)
+                vScrollIntoView(exp.firstChild);
 
             return;
         }
         pulledPath += '/' + pathParts.shift();
-        var sync = this.loadNode(this.$treeByPath[pulledPath || '..']);
+        var sync = this.loadNode(this.getExpOfPath(pulledPath));
         Promise.resolve(sync).then(() => {
             pull();
         });
@@ -2823,7 +3035,7 @@ NavigatorController.prototype.expandAll = function () {
     var visit = nodeElt => {
         if (nodeElt.status === 'close') {
             nodeElt.status = 'open';
-            this._states[nodeElt.path] = 'open';
+            this.savedState.exp[nodeElt.path] = 'open';
             nodeElt.emit('statuschange');
         }
         if (nodeElt.status === 'open') {
@@ -2839,7 +3051,7 @@ NavigatorController.prototype.collapseAll = function () {
     var visit = nodeElt => {
         if (nodeElt.status === 'open') {
             nodeElt.status = 'close';
-            this._states[nodeElt.path] = 'close';
+            this.savedState.exp[nodeElt.path] = 'close';
         }
         if (nodeElt.status === 'close') {
             nodeElt.getChildren().forEach(visit);
@@ -2847,6 +3059,25 @@ NavigatorController.prototype.collapseAll = function () {
     };
 
     Array.prototype.forEach.call(this.$nav.childNodes, visit);
+};
+
+NavigatorController.prototype.addButton = function (name, bf) {
+    var commandHL = this.elt.commandCtrl.commands[name];
+    if (!commandHL) return;
+
+    var bfElt = bf && $('button[name="' + bf + '"]', this.elt.$navHeaderRight);
+    var button = _({
+        tag: 'button',
+        class: 'as-transparent-button',
+        child: commandHL.icon,
+        on: {
+            click: () => {
+                this.elt.commandCtrl.execCommand(name);
+            }
+        }
+    });
+
+    this.elt.$navHeaderRight.addChildBefore(button, bfElt);
 };
 
 NavigatorController.prototype.ev_contentScroll = function (event) {
