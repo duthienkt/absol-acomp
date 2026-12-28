@@ -4,6 +4,7 @@ import ExtIcons from "../../assets/exticons/catalog.json";
 import MessageInput from "../messageinput/MessageInput";
 import { formatDateTime, implicitDate } from "absol/src/Time/datetime";
 import TextMeasure from "../TextMeasure";
+import { StatFieldDefinitions } from "./FinderAbstraction";
 import CheckboxInput from "../CheckBoxInput";
 
 var thumbnailCache = {};
@@ -179,7 +180,7 @@ FileThumbnail.tag = 'FileThumbnail'.toLowerCase();
 
 FileThumbnail.render = function () {
     return _({
-        extendEvent:'checkedchange',
+        extendEvent: ['checkedchange', 'fieldaction'],
         class: 'as-file-thumbnail',
         attr: { 'data-display-mode': 'list_item' },
         child: [
@@ -254,22 +255,68 @@ FileThumbnail.prototype._updateThumbnail = function () {
     }
 };
 
-FileThumbnail.prototype.externalFieldHandlers = {};
+FileThumbnail.prototype.externalFieldHandlers = Object.create(null);
 
-FileThumbnail.prototype.externalFieldHandlers.mtime = function (value, ctn) {
-    value = implicitDate(value);
-    if (!value) return;
-    ctn.innerText = formatDateTime(value, 'dd/MM/yyyy HH:mm');
+FileThumbnail.prototype.externalFieldHandlers.string = function (value, ctn) {
+    if (value instanceof HTMLElement) {
+        ctn.clearChild();
+        ctn.addChild(value);
+        return;
+    }
+    ctn.innerText = String(value);
 };
 
-FileThumbnail.prototype.externalFieldHandlers.createdTime = FileThumbnail.prototype.externalFieldHandlers.mtime;
-
-FileThumbnail.prototype.externalFieldHandlers.size = function (value, ctn) {
-    if (this.isDirectory) ctn.innerText = '';
-    else
-        ctn.innerText = fileSize2Text(value);
+FileThumbnail.prototype.externalFieldHandlers.date = function (value, ctn) {
+    var date = implicitDate(value);
+    ctn.innerText = date ? formatDateTime(date, 'dd/MM/yyyy') : '';
 };
 
+FileThumbnail.prototype.externalFieldHandlers.date_time = function (value, ctn) {
+    var date = implicitDate(value);
+    ctn.innerText = date ? formatDateTime(date, 'dd/MM/yyyy HH:mm') : '';
+};
+
+FileThumbnail.prototype.externalFieldHandlers.number = function (value, ctn, definition) {
+    if (definition.unit === 'bytes') {
+        ctn.innerText = this.isDirectory ? '' : fileSize2Text(value);
+    }
+    else {
+        ctn.innerText = String(value);
+    }
+};
+
+FileThumbnail.prototype.externalFieldHandlers.status_action = function (value, ctn) {
+    ctn.clearChild();
+    if (typeof value !== 'object') {
+        ctn.innerText = String(value);
+        return;
+    }
+
+    var icon = value.status === 'accepted' ? '✓' : value.status === 'denied' ? '✗' : '…';
+    ctn.addChild(_({
+        tag: 'span',
+        attr: { 'data-status': value.status, title: value.status, role: 'img', 'aria-label': value.status },
+        child: { text: icon + ' ' }
+    }));
+    if (!value.text) return;
+    if (!value.command) {
+        ctn.appendChild(document.createTextNode(value.text));
+        return;
+    }
+    ctn.addChild(_({
+        tag: 'button',
+        class: 'as-file-thumbnail-action',
+        attr: { type: 'button' },
+        child: { text: value.text },
+        on: {
+            click: event => {
+                event.stopPropagation();
+                this.emit('fieldaction', { command: value.command });
+            },
+            dblclick: event => event.stopPropagation()
+        }
+    }));
+};
 
 FileThumbnail.prototype._updateExternalFields = function () {
     var fields = this.externalFields;
@@ -287,13 +334,14 @@ FileThumbnail.prototype._updateExternalFields = function () {
         var field = fields[i];
         ctn.attr('data-field', field);
         var value = stat[field];
-        var handler = this.externalFieldHandlers[field];
-        if (value != null && Object.prototype.hasOwnProperty.call(this.externalFieldHandlers, field)) {
-            handler.call(this, value, ctn);
+        if (value == null) {
+            ctn.clearChild();
+            continue;
         }
-        else {
-            ctn.innerText = value == null ? '' : String(value);
-        }
+        var definition = StatFieldDefinitions[field];
+        var handler = definition && this.externalFieldHandlers[definition.type];
+        if (!handler) handler = this.externalFieldHandlers.string;
+        handler.call(this, value, ctn, definition);
     }
 };
 
