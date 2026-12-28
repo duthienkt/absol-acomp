@@ -285,7 +285,7 @@ FileThumbnail.prototype.externalFieldHandlers.number = function (value, ctn, def
     }
 };
 
-FileThumbnail.prototype.externalFieldHandlers.status_action = function (value, ctn) {
+FileThumbnail.prototype.externalFieldHandlers.status_action = function (value, ctn, definition) {
     ctn.clearChild();
     if (typeof value !== 'object') {
         ctn.innerText = String(value);
@@ -299,7 +299,7 @@ FileThumbnail.prototype.externalFieldHandlers.status_action = function (value, c
         child: { text: icon + ' ' }
     }));
     if (!value.text) return;
-    if (!value.command) {
+    if (!definition.command) {
         ctn.appendChild(document.createTextNode(value.text));
         return;
     }
@@ -311,7 +311,7 @@ FileThumbnail.prototype.externalFieldHandlers.status_action = function (value, c
         on: {
             click: event => {
                 event.stopPropagation();
-                this.emit('fieldaction', { command: value.command });
+                this.emit('fieldaction', { command: definition.command });
             },
             dblclick: event => event.stopPropagation()
         }

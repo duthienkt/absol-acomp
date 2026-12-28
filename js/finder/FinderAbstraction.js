@@ -2,7 +2,6 @@
  * @typedef {Object} StatusAction
  * @property {'accepted'|'denied'|'pending'} status
  * @property {string} text Action label, e.g. "Chi tiết".
- * @property {string} command Finder command invoked with the clicked file element.
  */
 
 /**
@@ -59,7 +58,8 @@
  * effectiveDate/expirationDate describe document validity, not storage deletion.
  * An ETag is not necessarily a checksum.
  * Backends may replace this dictionary to customize or extend the definitions.
- * @type {Object<string, {label: string, type: string, unit?: string, viewable?: boolean, fallbackField?: string}>}
+ * For status_action fields, command names the Finder command invoked with the clicked file element.
+ * @type {Object<string, {label: string, type: string, unit?: string, command?: string, viewable?: boolean, fallbackField?: string}>}
  */
 export var StatFieldDefinitions = {
     id: { label: 'txt_id', type: 'string' },
@@ -101,7 +101,7 @@ export var StatFieldDefinitions = {
     description: { label: 'txt_description', type: 'string' },
     tags: { label: 'txt_tags', type: 'array' },
     displayStatus: { label: 'txt_status', type: 'string', viewable: true },
-    displayConfirmation: { label: 'txt_confirmation', type: 'status_action', viewable: true },
+    displayConfirmation: { label: 'txt_confirmation', type: 'status_action', command: 'viewConfirmation', viewable: true },
     status: { label: 'txt_status', type: 'string' }
 };
 
