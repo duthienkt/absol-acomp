@@ -73,7 +73,31 @@
     grid-template-rows: auto 1fr;
     box-sizing: border-box;
     background-color: white;
+}
 
+.as-finder-nav-ctn .absol-exp-node.as-has-qm {
+    padding-right: 20px;
+    height: var(--default-size);
+}
+
+.absol-exp-node.as-has-qm .as-icon-button {
+    position: absolute;
+    right: 3px;
+    width: var(--small-size);
+    height: var(--small-size);
+    background-color: transparent;
+    border: none;
+    top:calc(50% - var(--small-size)/2);
+}
+
+.absol-exp-node.as-has-qm .as-icon-button:hover {
+    background-color: var(--as-transparent-button-hover-color);
+}
+
+
+.absol-exp-node.as-has-qm .as-icon-button:active,
+.absol-exp-node.as-has-qm .as-icon-button.as-quick-menu-attached{
+    background-color: var(--as-transparent-button-active-color);
 }
 
 .as-finder-nav-resizer {
@@ -621,6 +645,24 @@
     white-space: pre;
 }
 
+
+.as-file-thumbnail-external-field [data-status="accepted"] {
+    color: #137333;
+}
+
+.as-file-thumbnail-external-field [data-status="denied"] {
+    color: #b3261e;
+}
+
+.as-file-thumbnail-action {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #075da8;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
 
 .as-file-thumbnail-external-field[data-field="size"] {
     text-align: right;
