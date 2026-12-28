@@ -1,4 +1,11 @@
 /**
+ * @typedef {Object} StatusAction
+ * @property {'accepted'|'denied'|'pending'} status
+ * @property {string} text Action label, e.g. "Chi tiết".
+ * @property {string} command Finder command invoked with the clicked file element.
+ */
+
+/**
  * Metadata for a file or directory. Optional fields depend on the backend.
  * @typedef {Object} FileStat
  * @property {string} [id] Backend identifier.
@@ -19,6 +26,7 @@
  * @property {Date|number} [statusChangedDate] Date or timestamp of the last metadata change.
  * @property {string} [ownerId] Owner identifier.
  * @property {string} [groupId] Group identifier.
+ * @property {string} [displayManagingUnit] Display name of the unit responsible for managing the file or directory.
  * @property {Object} [permissions] Backend-specific permission metadata.
  * @property {boolean} [readable] Whether the entry can be read.
  * @property {boolean} [writable] Whether the entry can be written.
@@ -39,6 +47,8 @@
  * @property {string} [description] Entry description.
  * @property {Array<*>} [tags] Tags associated with the entry.
  * @property {string} [status] Backend or document status.
+ * @property {string} [displayStatus] Status text displayed in Finder.
+ * @property {StatusAction} [displayConfirmation] Confirmation status and action displayed in Finder.
  */
 
 /**
@@ -49,7 +59,7 @@
  * effectiveDate/expirationDate describe document validity, not storage deletion.
  * An ETag is not necessarily a checksum.
  * Backends may replace this dictionary to customize or extend the definitions.
- * @type {Object<string, {label: string, type: string, viewable?: boolean, fallbackField?: string}>}
+ * @type {Object<string, {label: string, type: string, unit?: string, viewable?: boolean, fallbackField?: string}>}
  */
 export var StatFieldDefinitions = {
     id: { label: 'txt_id', type: 'string' },
@@ -57,7 +67,7 @@ export var StatFieldDefinitions = {
     displayName: { label: 'txt_display_name', type: 'string', fallbackField: 'name', viewable: true },
     path: { label: 'txt_path', type: 'string' },
     parentId: { label: 'txt_parent_id', type: 'string' },
-    size: { label: 'txt_size', type: 'number', viewable: true },
+    size: { label: 'txt_size', type: 'number', unit: 'bytes', viewable: true },
     mimeType: { label: 'txt_mime_type', type: 'string' },
     extension: { label: 'txt_extension', type: 'string' },
     isDirectory: { label: 'txt_is_directory', type: 'boolean', internal: true },
@@ -70,10 +80,12 @@ export var StatFieldDefinitions = {
     statusChangedDate: { label: 'txt_status_changed_date', type: 'date' },
     ownerId: { label: 'txt_owner_id', type: 'string' },
     groupId: { label: 'txt_group_id', type: 'string' },
+    displayManagingUnit: { label: 'txt_managing_unit', type: 'string', viewable: true },
     permissions: { label: 'txt_permissions', type: 'object' },
     readable: { label: 'txt_readable', type: 'boolean' },
     writable: { label: 'txt_writable', type: 'boolean' },
     executable: { label: 'txt_executable', type: 'boolean' },
+    displayVersion: { label: 'txt_version', type: 'string', viewable: true },
     version: { label: 'txt_version', type: 'string' },
     versionId: { label: 'txt_version_id', type: 'string' },
     etag: { label: 'txt_etag', type: 'string' },
@@ -88,6 +100,8 @@ export var StatFieldDefinitions = {
     modifiedBy: { label: 'txt_modified_by', type: 'string' },
     description: { label: 'txt_description', type: 'string' },
     tags: { label: 'txt_tags', type: 'array' },
+    displayStatus: { label: 'txt_status', type: 'string', viewable: true },
+    displayConfirmation: { label: 'txt_confirmation', type: 'status_action', viewable: true },
     status: { label: 'txt_status', type: 'string' }
 };
 
@@ -111,6 +125,7 @@ export var SupportedStatFields = [
     'statusChangedDate',
     'ownerId',
     'groupId',
+    'displayManagingUnit',
     'permissions',
     'readable',
     'writable',
@@ -130,6 +145,8 @@ export var SupportedStatFields = [
     'modifiedBy',
     'description',
     'tags',
+    'displayStatus',
+    'displayConfirmation',
     'status'
 ];
 
