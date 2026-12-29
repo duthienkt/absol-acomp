@@ -128,7 +128,17 @@ UniversalFileViewer.prototype.getImageEntries = function () {
 };
 
 
+UniversalFileViewer.prototype.onStart = function () {
+    if (this.pendingVideo) this.pendingVideo();
+};
+
+UniversalFileViewer.prototype.onStop = function () {
+    if (this.videoPlayer) this.videoPlayer.pause();
+    if (this.$video) this.$video.pause();
+};
+
 UniversalFileViewer.prototype.onDestroy = function () {
+    this.pendingVideo = null;
     if (this.imageViewer) this.imageViewer.remove();
     if (this.videoPlayer) {
         this.videoPlayer.destroy();
@@ -206,8 +216,13 @@ UniversalFileViewer.prototype.viewHandlers.video = function () {
     var url = this.fileInfo.url;
     if (!url) return;
 
-    Promise.all([loadArtplayer(), this.findVideoSubtitle().catch(() => undefined)]).then(([Artplayer, subtitle]) => {
-        if (!container.isConnected) return;
+    var initVideo = ([Artplayer, subtitle]) => {
+        if (this.state === 'DIE') return;
+        if (!container.isConnected) {
+            this.pendingVideo = () => initVideo([Artplayer, subtitle]);
+            return;
+        }
+        this.pendingVideo = null;
         if (!Artplayer) {
             this.$video = _({
                 tag: 'video',
@@ -226,7 +241,8 @@ UniversalFileViewer.prototype.viewHandlers.video = function () {
             subtitleOffset: Boolean(subtitle),
             subtitle: subtitle || {}
         });
-    });
+    };
+    Promise.all([loadArtplayer(), this.findVideoSubtitle().catch(() => undefined)]).then(initVideo);
 };
 
 
@@ -348,6 +364,42 @@ UniversalFileViewer.prototype.getWindowProps = function () {
 
 export default UniversalFileViewer;
 
+// A child hook also receives lifecycle callbacks when an ancestor is moved.
+export function createUniversalFileViewer(opt) {
+    var hookTag = 'as-file-viewer-hook';
+    if (!customElements.get(hookTag)) {
+        customElements.define(hookTag, class extends HTMLElement {
+            connectedCallback() {
+                if (this.onAttach) this.onAttach();
+            }
+
+            disconnectedCallback() {
+                if (this.viewer) this.viewer.stop();
+            }
+        });
+    }
+
+    var container = _('div');
+    var viewer = container.viewer = new UniversalFileViewer(opt);
+    var hook = document.createElement(hookTag);
+    hook.hidden = true;
+    hook.viewer = viewer;
+    hook.onAttach = function () {
+        if (viewer.state === 'DIE') return;
+        var view = viewer.getView();
+        if (view.parentNode !== container) {
+            container.insertBefore(view, hook);
+            if (viewer.imageViewer) {
+                view.addStyle('position', 'relative');
+                viewer.imageViewer.onClose = () => container.remove();
+            }
+        }
+        viewer.start();
+    };
+    container.appendChild(hook);
+    return container;
+}
+
 export function openUniversalFileViewerWindow(opt) {
     var viewer = new UniversalFileViewer(opt);
     var resolver = Promise.withResolvers();
@@ -454,3 +506,5 @@ export function openLocalFileViewerWindow(opt) {
     });
     // var fileSystem = new AbsolFileSystem();
 }
+
+
