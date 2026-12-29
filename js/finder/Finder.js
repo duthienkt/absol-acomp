@@ -802,8 +802,11 @@ FinderCommands.view = {
     icon: 'span.mdi.mdi-eye-outline',
     text: () => LangSys.getText('txt_view'),
     match: function (fileElt) {
-        if (arguments.length === 0) return this.selectCtrl.$selectedItems.length;
-        return !!fileElt;
+        var selected = this.selectCtrl.$selectedItems;
+        if (selected.length !== 1) return false;
+        if (arguments.length && fileElt !== selected[0]) return false;
+        var stat = selected[0].stat;
+        return !!stat && !stat.isDirectory;
     },
     /***
      * @this Finder
@@ -1467,6 +1470,7 @@ ContentController.prototype.pushItem = function (stat) {
             stat: stat,
             displayMode: this.elt.navCtrl.itemViewAs,
             showQuickMenu: isQuickMenuEnabled(this.elt.menuMode),
+            quickMenuItems: () => this.elt.commandCtrl.getContentMenuItems(elt),
             externalFields: this.externalFields
         },
         on: {
@@ -1493,6 +1497,9 @@ ContentController.prototype.pushItem = function (stat) {
                 if (!prevented)
                     this.elt.execCommand('view');
 
+            },
+            quickmenuselect: event => {
+                this.elt.execCommand(event.item.cmd, elt);
             },
             fieldaction: event => {
                 if (this.elt.matchCommand(event.command, elt)) this.elt.execCommand(event.command, elt);
@@ -1930,6 +1937,23 @@ CommandController.prototype.ev_navContextMenu = function (event) {
 };
 
 
+CommandController.prototype.getContentMenuItems = function (fileElt) {
+    var selectCtrl = this.elt.selectCtrl;
+    if (fileElt && !selectCtrl.$selectedItems.includes(fileElt)) {
+        selectCtrl.select(fileElt);
+    }
+
+    return this.contentMenuItemNames.map(name => {
+        var desc = this.commands[name];
+        if (!desc || !this.matchCommand(name, fileElt)) return null;
+        return {
+            text: getCommandText(desc),
+            icon: desc.icon,
+            cmd: name
+        };
+    }).filter(Boolean);
+};
+
 CommandController.prototype.ev_contentContextMenu = function (event) {
     var fileElt;
     var c = event.target;
@@ -1938,25 +1962,7 @@ CommandController.prototype.ev_contentContextMenu = function (event) {
         c = c.parentElement;
     }
 
-    var selectedElements = this.elt.selectCtrl.$selectedItems;
-    if (fileElt && selectedElements.indexOf(fileElt) < 0) {
-        this.elt.selectCtrl.deselectAll();
-        this.elt.selectCtrl.select(fileElt);
-
-    }
-    // if (expTree) this.elt.navCtrl.viewDir(expTree.stat.path, [this.elt.rootPath].concat(expTree.getPath()).join('/'));
-    var items = this.contentMenuItemNames.map(name => {
-        var desc = this.commands[name];
-        if (!desc) return null;
-        if (typeof desc.match === "function") {
-            if (!desc.match.call(this.elt, fileElt)) return null;
-        }
-        return {
-            text: getCommandText(desc),
-            icon: desc.icon,
-            cmd: name
-        }
-    }).filter(x => !!x);
+    var items = this.getContentMenuItems(fileElt);
     if (items.length > 0) {
         event.showContextMenu({ items: items }, (event) => {
             var cmd = event.menuItem.cmd;
@@ -2060,6 +2066,7 @@ SelectController.prototype.selectAll = function () {//todo: more option
 
 SelectController.prototype.isDraggableZone = function (target) {
     if (["INPUT", "TEXTAREA", "BUTTON"].indexOf(target.tagName) >= 0) return false;
+    if (target.closest('.as-file-thumbnail-quick-menu')) return false;
     if (target.hasClass && target.hasClass('as-checkbox-input')) return false;
 
     return true;
