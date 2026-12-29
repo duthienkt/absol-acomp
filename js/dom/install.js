@@ -77,6 +77,9 @@ import Modal from "../Modal";
 import TrackBar from "../TrackBar";
 import TrackBarInput from "../TrackBarInput";
 import SelectMenu2 from "../SelectMenu2";
+import SelectTextInput from "../SelectTextInput";
+import SelectTreeTextInput from "../SelectTreeTextInput";
+import SelectTreeLeafTextInput from "../SelectTreeLeafTextInput";
 import ButtonRange from "../ButtonRange";
 import DropZone from "../DropZone";
 import RadioInput from "../RadioInput";
@@ -345,6 +348,9 @@ export var publicCreators = [
     SelectListBox,
     SelectTreeBox,
     SelectMenu2,
+    SelectTextInput,
+    SelectTreeTextInput,
+    SelectTreeLeafTextInput,
     SelectRadio,
     SingleSelectList,
     SelectBox,
