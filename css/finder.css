@@ -80,23 +80,24 @@
     height: var(--default-size);
 }
 
-.absol-exp-node.as-has-qm .as-icon-button {
+.absol-exp-node.as-has-qm .as-exp-quick-menu-btn {
     position: absolute;
     right: 3px;
-    width: var(--small-size);
-    height: var(--small-size);
-    background-color: transparent;
-    border: none;
-    top:calc(50% - var(--small-size)/2);
+    --base-size: var(--small-size);
+    top: calc(50% - var(--small-size) / 2);
 }
 
-.absol-exp-node.as-has-qm .as-icon-button:hover {
+button.as-icon-button.as-finder-quick-menu-btn {
+    background-color: transparent;
+    border: none;
+}
+
+button.as-icon-button.as-finder-quick-menu-btn:hover:not(:disabled) {
     background-color: var(--as-transparent-button-hover-color);
 }
 
-
-.absol-exp-node.as-has-qm .as-icon-button:active,
-.absol-exp-node.as-has-qm .as-icon-button.as-quick-menu-attached{
+button.as-icon-button.as-finder-quick-menu-btn:active:not(:disabled),
+button.as-icon-button.as-finder-quick-menu-btn.as-quick-menu-attached:not(:disabled) {
     background-color: var(--as-transparent-button-active-color);
 }
 
@@ -612,6 +613,22 @@
     gap: 0.5em;
     height: 2em;
     box-sizing: border-box;
+}
+
+.as-finder[data-menu-mode="quick_menu"] .as-finder-details-header,
+.as-finder[data-menu-mode="both"] .as-finder-details-header,
+.as-file-thumbnail.as-show-quick-menu[data-display-mode="details"] {
+    grid-template-columns: var(--details-template-columns) 2em;
+    column-gap: 0.5em;
+}
+
+.as-file-thumbnail:not(.as-show-quick-menu) > .as-file-thumbnail-quick-menu,
+.as-file-thumbnail:not([data-display-mode="details"]) > .as-file-thumbnail-quick-menu {
+    display: none;
+}
+
+.as-file-thumbnail > .as-file-thumbnail-quick-menu {
+    --base-size: 2em;
 }
 
 .as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-background {

@@ -456,6 +456,7 @@ Finder.property.menuMode = {
             mode = Finder.defaultMenuMode;
         }
         this.attr('data-menu-mode', mode);
+        this.contentCtrl.updateQuickMenu();
     },
     get: function () {
         return this.attr('data-menu-mode');
@@ -1428,6 +1429,17 @@ ContentController.prototype.updateDetailsHeader = function () {
     this.updateSortIcon();
 };
 
+function isQuickMenuEnabled(mode) {
+    return mode === 'quick_menu' || mode === 'both';
+}
+
+ContentController.prototype.updateQuickMenu = function () {
+    var showQuickMenu = isQuickMenuEnabled(this.elt.menuMode);
+    Array.prototype.forEach.call(this.elt.$content.children, item => {
+        item.showQuickMenu = showQuickMenu;
+    });
+};
+
 ContentController.prototype.clearItems = function () {
     var contentElt = this.elt.$content;
     var child;
@@ -1454,6 +1466,7 @@ ContentController.prototype.pushItem = function (stat) {
             fileName: stat.displayName || stat.name,
             stat: stat,
             displayMode: this.elt.navCtrl.itemViewAs,
+            showQuickMenu: isQuickMenuEnabled(this.elt.menuMode),
             externalFields: this.externalFields
         },
         on: {
@@ -2808,7 +2821,7 @@ NavigatorController.prototype.attachExpQuickMenu = function (nodeElt) {
 
     var qmBtn = _({
         tag: IconButton,
-        class: 'as-exp-quick-menu-btn',
+        class: ['as-exp-quick-menu-btn', 'as-finder-quick-menu-btn'],
         props: {
             icon: 'span.mdi.mdi-dots-vertical',
             items: () => {

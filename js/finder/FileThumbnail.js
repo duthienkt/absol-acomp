@@ -1,3 +1,4 @@
+import '../../css/finder.css';
 import ACore, { _, $ } from "../../ACore";
 import { fileInfoOf, fileSize2Text } from "../utils";
 import ExtIcons from "../../assets/exticons/catalog.json";
@@ -6,6 +7,8 @@ import { formatDateTime, implicitDate } from "absol/src/Time/datetime";
 import TextMeasure from "../TextMeasure";
 import { StatFieldDefinitions } from "./FinderAbstraction";
 import CheckboxInput from "../CheckBoxInput";
+import IconButton from "../IconButton";
+import LangSys from "absol/src/HTML5/LanguageSystem";
 
 var thumbnailCache = {};
 
@@ -136,6 +139,7 @@ function FileThumbnail() {
     this.$fileName = $('.as-file-thumbnail-file-name', this);
     this.$bg = $('.as-file-thumbnail-background', this);
     this.$externalFields = [];
+    this.$quickMenu = $('.as-file-thumbnail-quick-menu', this);
     this.$checkbox = $('checkboxinput', this)
         .on('change', (event) => {
             this.classList.toggle('as-checked', !!this.$checkbox.checked);
@@ -168,6 +172,11 @@ function FileThumbnail() {
      * @memberOf FileThumbnail#
      */
     /***
+     * @type {boolean}
+     * @name showQuickMenu
+     * @memberOf FileThumbnail#
+     */
+    /***
      * @type {string[]}
      * @name externalFields
      * @memberOf FileThumbnail#
@@ -196,8 +205,22 @@ FileThumbnail.render = function () {
                 child: []
             },
             {
+                class: 'as-file-thumbnail-hover',
+                child: 'span.mdi.mdi-check-bold'
+            },
+            {
                 class: 'as-file-thumbnail-check',
                 child: 'span.mdi.mdi-check-bold'
+            },
+            {
+                tag: IconButton,
+                class: ['as-file-thumbnail-quick-menu', 'as-finder-quick-menu-btn'],
+                attr: { 'aria-label': LangSys.getText('txt_actions') },
+                props: { icon: 'span.mdi.mdi-dots-vertical' },
+                on: {
+                    click: event => event.stopPropagation(),
+                    dblclick: event => event.stopPropagation()
+                }
             }
         ]
     });
@@ -322,7 +345,8 @@ FileThumbnail.prototype._updateExternalFields = function () {
     var fields = this.externalFields;
     var ctn;
     while (this.$externalFields.length < fields.length) {
-        ctn = _('.as-file-thumbnail-external-field').addTo(this);
+        ctn = _('.as-file-thumbnail-external-field');
+        this.addChildBefore(ctn, this.$quickMenu);
         this.$externalFields.push(ctn);
     }
     while (this.$externalFields.length > fields.length) {
@@ -474,6 +498,15 @@ FileThumbnail.property.showCheck = {
     },
     get: function () {
         return this.hasClass('as-show-check');
+    }
+};
+
+FileThumbnail.property.showQuickMenu = {
+    set: function (value) {
+        this.classList.toggle('as-show-quick-menu', !!value);
+    },
+    get: function () {
+        return this.hasClass('as-show-quick-menu');
     }
 };
 
