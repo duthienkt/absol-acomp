@@ -176,6 +176,12 @@ function Finder() {
      * @name accept
      * @memberOf Finder#
      */
+
+    /**
+     * @type {"quick_menu"|"context_menu"|"both"}
+     * @name menuMode
+     * @memberOf Finder#
+     */
 }
 
 Finder.tag = 'Finder'.toLowerCase();
@@ -185,8 +191,7 @@ Finder.render = function () {
         class: 'as-finder',
         extendEvent: ['selectedchange', 'dblclickfile'],
         attr: {
-            'data-selected-file-count': '0',
-            'data-selected-folder-count': '0'
+            'data-menu-mode': Finder.defaultMenuMode
         },
         child: [
             {
@@ -440,8 +445,22 @@ Finder.render = function () {
     });
 };
 
+Finder.defaultMenuMode = location.href.indexOf('absoljs')>= 0? 'context_menu': 'quick_menu';
+
 
 Finder.property = {};
+
+Finder.property.menuMode = {
+    set: function (mode) {
+        if (['quick_menu', 'context_menu', 'both'].indexOf(mode) < 0) {
+            mode = Finder.defaultMenuMode;
+        }
+        this.attr('data-menu-mode', mode);
+    },
+    get: function () {
+        return this.attr('data-menu-mode');
+    }
+};
 
 Finder.property.fileSystem = {
     set: function (fs) {
@@ -531,6 +550,11 @@ Finder.prototype.execCommand = function (name) {
     return this.commandCtrl.execCommand.apply(this.commandCtrl, arguments);
 };
 
+/**
+ * Add a command or override only the supplied fields of an existing command.
+ * @param {string} name
+ * @param {FinderCommandDescriptor} descriptor
+ */
 Finder.prototype.addCommand = function (name, descriptor) {
     this.commandCtrl.addCommand(name, descriptor);
 };
@@ -539,6 +563,10 @@ Finder.prototype.matchCommand = function (name) {
     return this.commandCtrl.matchCommand.apply(this.commandCtrl, arguments);
 };
 
+/**
+ * Add commands by name, overriding only the supplied fields of existing commands.
+ * @param {Object<string, FinderCommandDescriptor>} obj
+ */
 Finder.prototype.addCommands = function (obj) {
     this.commandCtrl.addCommands(obj);
 };
@@ -583,6 +611,27 @@ ACore.install(Finder);
 
 export default Finder;
 
+/**
+ * - `actionBar` covers the action buttons and their compact Actions menu.
+ * - `contextMenu` covers both right-click menus.
+ * - `folderContextMenu` covers the folder tree's right-click menu.
+ * - `contentContextMenu` covers the content pane's right-click menu.
+ * @typedef {'actionBar'|'contextMenu'|'folderContextMenu'|'contentContextMenu'} FinderCommandPlacement
+ */
+
+/**
+ * @typedef {Object} FinderCommandDescriptor
+ * @property {string|function(): string} [text] Label or label provider.
+ * @property {string} [icon] Icon selector.
+ * @property {string} [variant] Button style variant.
+ * @property {FinderCommandPlacement[]} [placements] Allowed display locations, e.g. ['actionBar', 'contentContextMenu'].
+ *   Omit to allow all registered locations. An empty array hides the command everywhere.
+ *   This setting does not restrict direct calls to execCommand. Placement filtering is pending.
+ * @property {Function} [match] Returns a truthy value when the command applies to the current context.
+ * @property {Function} [exec] Runs the command with the Finder instance as `this`.
+ */
+
+/** @type {Object<string, FinderCommandDescriptor>} */
 export var FinderCommands = Object.create(null);
 Finder.prototype.commands = FinderCommands;
 
@@ -2069,10 +2118,6 @@ SelectController.prototype.ev_dragEnd = function () {
 SelectController.prototype._updateCount = function () {
     var isSelectAll = this.$selectedItems.length === this.$content.childNodes.length && this.$content.childNodes.length > 0;
     this.elt.$checkAll.checked = isSelectAll;
-    var folderCount = this.$selectedItems.filter(elt => elt.stat.isDirectory).length;
-    this.elt.attr('data-selected-file-count', this.$selectedItems.length - folderCount + '');
-    this.elt.attr('data-selected-folder-count', folderCount + '');
-
 }
 
 SelectController.prototype.ev_click = function (event) {

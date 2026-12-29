@@ -305,16 +305,6 @@
 }
 
 
-.as-finder[data-selected-file-count="0"] .as-finder-header button[name="view"],
-.as-finder[data-selected-file-count="0"] .as-finder-header button[name="delete"],
-.as-finder:not([data-selected-folder-count="0"]) .as-finder-header button[name="delete"],
-.as-finder[data-selected-file-count="0"] .as-finder-header button[name="download"],
-.as-finder[data-selected-file-count="0"][data-selected-folder-count="0"] .as-finder-header button[name="move"],
-.as-finder:not([data-selected-file-count="1"][data-selected-folder-count="0"]) .as-finder-header button[name="rename"] {
-    display: none;
-}
-
-
 .as-finder-content-ctn {
     overflow-y: auto;
     z-index: 1;
@@ -372,7 +362,11 @@
     /*background-color: ;*/
 }
 
-.as-finder:not(.as-dragging) .as-file-thumbnail:hover {
+.as-file-thumbnail-hover > .mdi {
+    display: none;
+}
+
+.as-finder:not(.as-dragging) .as-file-thumbnail:hover > .as-file-thumbnail-hover {
     background-color: rgba(29, 161, 255, 0.13);
 }
 
@@ -482,16 +476,20 @@
     box-sizing: border-box;
 }
 
+.as-file-thumbnail-hover,
 .as-file-thumbnail-check {
-    display: none;
     position: absolute;
     top: -2px;
-    left: -2px;
-    bottom: -2px;
     right: -2px;
+    bottom: -2px;
+    left: -2px;
+    pointer-events: none;
+}
+
+.as-file-thumbnail-check {
+    display: none;
     overflow: hidden;
     z-index: 4;
-    pointer-events: none;
     border: 2px solid #0a90eb;
 }
 
@@ -521,7 +519,6 @@
 
 .as-file-thumbnail-file-name {
     word-wrap: break-word; /* IE 5.5-7 */
-    white-space: -moz-pre-wrap; /* Firefox 1.0-2.0 */
     white-space: pre-wrap;
     text-overflow: ellipsis;
     overflow: hidden;
@@ -631,12 +628,16 @@
     display: none;
 }
 
+.as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-hover,
+.as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-check {
+    top: -0.5px;
+    right: 0;
+    bottom: -0.5px;
+    left: -4px;
+}
+
 .as-file-thumbnail[data-display-mode="details"] .as-file-thumbnail-check {
     border-width: 1px;
-    top: -0.5px;
-    bottom: -0.5px;
-    left: 0;
-    right: 0;
     background-color: rgba(10, 144, 235, 0.09);
 }
 
