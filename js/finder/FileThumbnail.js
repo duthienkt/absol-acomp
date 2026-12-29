@@ -143,9 +143,9 @@ function FileThumbnail() {
     this.$quickMenu = $('.as-file-thumbnail-quick-menu', this)
         .on('select', event => {
             var menuEvent = quickAssign({}, event);
-            menuEvent.type = 'quickmenselect';
+            menuEvent.type = 'quickmenuselect';
             menuEvent.target = this;
-            this.emit('quickmenselect', menuEvent);
+            this.emit('quickmenuselect', menuEvent);
         });
     this.$checkbox = $('checkboxinput', this)
         .on('change', (event) => {
@@ -201,7 +201,7 @@ FileThumbnail.tag = 'FileThumbnail'.toLowerCase();
 
 FileThumbnail.render = function () {
     return _({
-        extendEvent: ['checkedchange', 'fieldaction', 'quickmenselect'],
+        extendEvent: ['checkedchange', 'fieldaction', 'quickmenuselect'],
         class: 'as-file-thumbnail',
         attr: { 'data-display-mode': 'list_item' },
         child: [
