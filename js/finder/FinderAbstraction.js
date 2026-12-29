@@ -47,7 +47,8 @@
  * @property {Array<*>} [tags] Tags associated with the entry.
  * @property {string} [status] Backend or document status.
  * @property {string} [displayStatus] Status text displayed in Finder.
- * @property {StatusAction} [displayConfirmation] Confirmation status and action displayed in Finder.
+ * @property {string} [displayConfirmation] Confirmation text displayed in Finder.
+ * @property {StatusAction} [displayApproval] Approval status and action displayed in Finder.
  */
 
 /**
@@ -101,7 +102,8 @@ export var StatFieldDefinitions = {
     description: { label: 'txt_description', type: 'string' },
     tags: { label: 'txt_tags', type: 'array' },
     displayStatus: { label: 'txt_status', type: 'string', viewable: true },
-    displayConfirmation: { label: 'txt_confirmation', type: 'status_action', command: 'viewConfirmation', viewable: true },
+    displayConfirmation: { label: 'txt_confirmation', type: 'string', viewable: true },
+    displayApproval: { label: 'txt_approval', type: 'status_action', command: 'viewApproval', viewable: true },
     status: { label: 'txt_status', type: 'string' }
 };
 
@@ -147,6 +149,7 @@ export var SupportedStatFields = [
     'tags',
     'displayStatus',
     'displayConfirmation',
+    'displayApproval',
     'status'
 ];
 
