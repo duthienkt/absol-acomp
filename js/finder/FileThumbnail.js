@@ -1,5 +1,6 @@
 import '../../css/finder.css';
 import ACore, { _, $ } from "../../ACore";
+import { quickAssign } from "absol/src/HTML5/OOP";
 import { fileInfoOf, fileSize2Text } from "../utils";
 import ExtIcons from "../../assets/exticons/catalog.json";
 import MessageInput from "../messageinput/MessageInput";
@@ -139,7 +140,13 @@ function FileThumbnail() {
     this.$fileName = $('.as-file-thumbnail-file-name', this);
     this.$bg = $('.as-file-thumbnail-background', this);
     this.$externalFields = [];
-    this.$quickMenu = $('.as-file-thumbnail-quick-menu', this);
+    this.$quickMenu = $('.as-file-thumbnail-quick-menu', this)
+        .on('select', event => {
+            var menuEvent = quickAssign({}, event);
+            menuEvent.type = 'quickmenselect';
+            menuEvent.target = this;
+            this.emit('quickmenselect', menuEvent);
+        });
     this.$checkbox = $('checkboxinput', this)
         .on('change', (event) => {
             this.classList.toggle('as-checked', !!this.$checkbox.checked);
@@ -177,6 +184,11 @@ function FileThumbnail() {
      * @memberOf FileThumbnail#
      */
     /***
+     * @type {Array|function(): Array}
+     * @name quickMenuItems
+     * @memberOf FileThumbnail#
+     */
+    /***
      * @type {string[]}
      * @name externalFields
      * @memberOf FileThumbnail#
@@ -189,7 +201,7 @@ FileThumbnail.tag = 'FileThumbnail'.toLowerCase();
 
 FileThumbnail.render = function () {
     return _({
-        extendEvent: ['checkedchange', 'fieldaction'],
+        extendEvent: ['checkedchange', 'fieldaction', 'quickmenselect'],
         class: 'as-file-thumbnail',
         attr: { 'data-display-mode': 'list_item' },
         child: [
@@ -507,6 +519,15 @@ FileThumbnail.property.showQuickMenu = {
     },
     get: function () {
         return this.hasClass('as-show-quick-menu');
+    }
+};
+
+FileThumbnail.property.quickMenuItems = {
+    set: function (items) {
+        this.$quickMenu.items = items;
+    },
+    get: function () {
+        return this.$quickMenu.items;
     }
 };
 
